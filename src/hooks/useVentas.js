@@ -60,10 +60,8 @@ function aggregate(orders, previous, period, range) {
     const orderCount    = orders.length;
     const avgTicket     = orderCount > 0 ? totalRevenue / orderCount : 0;
 
-    // Previous period, for the comparison in every KPI (delivery excluded)
+    // Previous period (delivery excluded)
     const prevRevenue   = previous.reduce((s, o) => s + netRevenue(o), 0);
-    const prevCount     = previous.length;
-    const prevAvgTicket = prevCount > 0 ? prevRevenue / prevCount : 0;
 
     // Products: all of them, the screen ranks by quantity or revenue
     const pMap = {};
@@ -89,8 +87,6 @@ function aggregate(orders, previous, period, range) {
         mode, series,
         insights: buildInsights({ mode, series, orders, products }),
         pct:          pctChange(totalRevenue, prevRevenue),
-        pctOrders:    pctChange(orderCount, prevCount),
-        pctAvgTicket: pctChange(avgTicket, prevAvgTicket),
         pRev: prevRevenue,
     };
 }
