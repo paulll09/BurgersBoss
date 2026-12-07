@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
     LayoutDashboard, Package, ShoppingBag,
-    Tag, Flame, Clock, QrCode, TrendingUp, Receipt, Wallet,
+    Tag, Flame, Clock, QrCode, TrendingUp, Receipt, Wallet, TicketPercent,
     LogOut, MoreHorizontal, X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -25,6 +25,7 @@ const NAV_ITEMS = [
     { path: '/admin/ventas',      label: 'Ventas',     icon: TrendingUp },
     { path: '/admin/gastos',      label: 'Gastos',     icon: Receipt },
     { path: '/admin/cierre',      label: 'Cierre',     icon: Wallet },
+    { path: '/admin/cupones',     label: 'Cupones',    icon: TicketPercent },
     { path: '/admin/hours',       label: 'Horarios',   icon: Clock },
     { path: '/admin/qr',          label: 'QR',         icon: QrCode },
 ];

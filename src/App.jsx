@@ -27,6 +27,7 @@ const AdminOrders      = lazy(() => import('./components/admin/AdminOrders'));
 const AdminVentas       = lazy(() => import('./components/admin/AdminVentas'));
 const AdminGastos       = lazy(() => import('./components/admin/AdminGastos'));
 const AdminCierreCaja   = lazy(() => import('./components/admin/AdminCierreCaja'));
+const AdminCupones      = lazy(() => import('./components/admin/AdminCupones'));
 
 const AdminFallback = () => (
   <div className="max-w-4xl mx-auto animate-pulse">
@@ -100,6 +101,7 @@ function App() {
                 <Route path="/admin/ventas"     element={<Suspense fallback={<AdminFallback />}><AdminVentas /></Suspense>} />
                 <Route path="/admin/gastos"     element={<Suspense fallback={<AdminFallback />}><AdminGastos /></Suspense>} />
                 <Route path="/admin/cierre"     element={<Suspense fallback={<AdminFallback />}><AdminCierreCaja /></Suspense>} />
+                <Route path="/admin/cupones"    element={<Suspense fallback={<AdminFallback />}><AdminCupones /></Suspense>} />
                 <Route path="/admin/hours"      element={<Suspense fallback={<AdminFallback />}><AdminHours /></Suspense>} />
                 <Route path="/admin/qr"         element={<Suspense fallback={<AdminFallback />}><AdminQR /></Suspense>} />
               </Route>

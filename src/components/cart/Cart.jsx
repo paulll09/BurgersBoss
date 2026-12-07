@@ -7,8 +7,9 @@ import {
     Minus, Plus, Trash2, ArrowLeft, MessageCircle,
     User, MapPin, CreditCard, AlignLeft,
     Store, Truck, LocateFixed, Image as ImageIcon,
-    ShoppingBag,
+    ShoppingBag, TicketPercent, X,
 } from 'lucide-react';
+import { normalizeCouponCode, computeCouponDiscount, couponValueLabel } from '../../lib/coupon';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PREMIUM_EASE } from '../../lib/motion';
@@ -164,6 +165,84 @@ const CartFormSection = memo(function CartFormSection({
     );
 });
 
+/* ── Coupon section ── */
+function CouponSection({ coupon, discount, error, loading, onApply, onRemove }) {
+    const [code, setCode] = useState('');
+    const applied = coupon?.valid && discount > 0;
+
+    const submit = (e) => {
+        e.preventDefault();
+        onApply(code);
+    };
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: PREMIUM_EASE }}
+            className="rounded-2xl p-5 mb-8"
+            style={{ background: CARD, boxShadow: CARD_SHADOW }}
+        >
+            <label htmlFor="coupon-code" className="flex items-center gap-1.5 font-body text-[10px] font-bold uppercase tracking-[0.22em] mb-2" style={{ color: G }}>
+                <TicketPercent className="w-3 h-3" style={{ color: G }} />
+                ¿Tenés un cupón?
+            </label>
+
+            {applied ? (
+                <div
+                    className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                    style={{ background: 'rgba(45,106,45,0.08)', border: '1px solid rgba(45,106,45,0.25)' }}
+                >
+                    <div className="min-w-0">
+                        <p className="font-body text-sm font-bold truncate" style={{ color: G }}>
+                            {coupon.code} · {couponValueLabel(coupon)} off
+                        </p>
+                        <p className="font-body text-xs" style={{ color: MUTED }}>
+                            Ahorrás ${discount.toLocaleString('es-AR')}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => { setCode(''); onRemove(); }}
+                        className="cursor-pointer flex items-center gap-1 font-body text-xs uppercase tracking-widest font-semibold transition-opacity hover:opacity-60 shrink-0"
+                        style={{ color: DIM }}
+                        aria-label="Quitar cupón"
+                    >
+                        <X className="w-3.5 h-3.5" />
+                        Quitar
+                    </button>
+                </div>
+            ) : (
+                <form onSubmit={submit} className="flex gap-2">
+                    <input
+                        id="coupon-code"
+                        type="text"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        placeholder="Ej: FIESTAS10"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        maxLength={30}
+                        className={`${field(!!error)} uppercase`}
+                    />
+                    <button
+                        type="submit"
+                        disabled={loading || !code.trim()}
+                        className="cursor-pointer px-5 rounded-2xl font-body text-xs font-bold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                        style={{ background: G, color: '#fff' }}
+                    >
+                        {loading ? '…' : 'Aplicar'}
+                    </button>
+                </form>
+            )}
+
+            {error && (
+                <p className="font-body text-red-500 text-xs mt-1.5" role="alert">{error}</p>
+            )}
+        </motion.div>
+    );
+}
+
 export default function Cart() {
     /* Hydration guard — evita el flash de carrito vacío mientras Zustand
        lee el estado persistido del localStorage */
@@ -183,7 +262,35 @@ export default function Cart() {
     const orderType       = useCartStore((s) => s.orderType);
     const setOrderType    = useCartStore((s) => s.setOrderType);
 
-    const totalPrice = items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+    const subtotal = items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+
+    /* Coupon: validated once via RPC, discount recomputed live as the cart changes */
+    const [coupon, setCoupon]               = useState(null);
+    const [couponLoading, setCouponLoading] = useState(false);
+    const [couponRpcError, setCouponRpcError] = useState('');
+    const { discount, error: couponRuleError } = computeCouponDiscount(coupon, subtotal);
+    const couponError = couponRpcError || couponRuleError;
+    const totalPrice  = subtotal - discount;
+
+    const applyCoupon = useCallback(async (raw) => {
+        const code = normalizeCouponCode(raw);
+        if (!code) return;
+        setCouponLoading(true);
+        setCouponRpcError('');
+        const { data, error } = await supabase.rpc('validate_coupon', { p_business_id: BUSINESS_ID, p_code: code });
+        setCouponLoading(false);
+        if (error || !data) {
+            setCoupon(null);
+            setCouponRpcError('No se pudo validar el cupón. Probá de nuevo.');
+            return;
+        }
+        setCoupon(data);
+    }, []);
+
+    const removeCoupon = useCallback(() => {
+        setCoupon(null);
+        setCouponRpcError('');
+    }, []);
 
     const [formErrors, setFormErrors]     = useState({});
     const [geoLocation, setGeoLocation]   = useState(null);
@@ -248,6 +355,8 @@ export default function Cart() {
             source:         'web',
             status:         'pending',
             expires_at:     expiresAt,
+            // Only sent when a coupon applies, so plain orders don't depend on the coupon columns
+            ...(discount > 0 ? { coupon_code: coupon.code, discount_amount: discount } : {}),
         };
 
         for (let attempt = 1; attempt <= 2; attempt++) {
@@ -278,6 +387,10 @@ export default function Cart() {
                 : '';
             text += `- ${item.quantity}x ${n}${comboText}${extrasText} -- $${(item.price * item.quantity).toLocaleString('es-AR')}\n`;
         });
+        if (discount > 0) {
+            text += `\nSubtotal: $${subtotal.toLocaleString('es-AR')}\n`;
+            text += `Cupon ${coupon.code}: -$${discount.toLocaleString('es-AR')}\n`;
+        }
         text += orderType === 'delivery'
             ? `\n*TOTAL: $${totalPrice.toLocaleString('es-AR')} + envio*\n\n`
             : `\n*TOTAL: $${totalPrice.toLocaleString('es-AR')}*\n\n`;
@@ -523,6 +636,18 @@ export default function Cart() {
                     />
                 )}
 
+                {/* ── Cupón ────────────────────── */}
+                {orderType && (
+                    <CouponSection
+                        coupon={coupon}
+                        discount={discount}
+                        error={couponError}
+                        loading={couponLoading}
+                        onApply={applyCoupon}
+                        onRemove={removeCoupon}
+                    />
+                )}
+
                 {/* ── Total + CTA — solo desktop ── */}
                 {orderType && (
                     <motion.div
@@ -536,8 +661,15 @@ export default function Cart() {
                             <span className="font-body text-sm uppercase tracking-widest font-semibold" style={{ color: MUTED }}>
                                 Total
                             </span>
-                            <span className="font-display leading-none" style={{ fontSize: 'clamp(2.8rem, 10vw, 4rem)', color: BLACK }}>
-                                ${totalPrice.toLocaleString('es-AR')}
+                            <span className="text-right">
+                                {discount > 0 && (
+                                    <span className="block font-body text-sm line-through" style={{ color: DIM }}>
+                                        ${subtotal.toLocaleString('es-AR')}
+                                    </span>
+                                )}
+                                <span className="font-display leading-none" style={{ fontSize: 'clamp(2.8rem, 10vw, 4rem)', color: BLACK }}>
+                                    ${totalPrice.toLocaleString('es-AR')}
+                                </span>
                             </span>
                         </div>
                         <button
@@ -570,7 +702,14 @@ export default function Cart() {
                 >
                     <div className="flex items-center gap-4 px-5 pt-4 max-w-2xl mx-auto">
                         <div className="shrink-0">
-                            <p className="font-body text-[9px] uppercase tracking-widest font-bold" style={{ color: DIM }}>Total</p>
+                            <p className="font-body text-[9px] uppercase tracking-widest font-bold" style={{ color: DIM }}>
+                                Total
+                                {discount > 0 && (
+                                    <span className="line-through normal-case tracking-normal font-normal ml-1.5">
+                                        ${subtotal.toLocaleString('es-AR')}
+                                    </span>
+                                )}
+                            </p>
                             <p className="font-display text-2xl leading-none" style={{ color: BLACK }}>
                                 ${totalPrice.toLocaleString('es-AR')}
                             </p>

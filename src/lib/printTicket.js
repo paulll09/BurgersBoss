@@ -2,6 +2,11 @@ function fmt(n) {
     return '$' + Number(n).toLocaleString('es-AR');
 }
 
+/* coupon_code comes from the public order insert → never trust it as HTML */
+function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function padNum(n) {
     return String(n).padStart(4, '0');
 }
@@ -12,7 +17,10 @@ function buildHTML(order) {
     const timeStr    = date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
     const items      = Array.isArray(order.items) ? order.items : [];
     const deliveryFee = Number(order.delivery_fee) || 0;
-    const subtotal   = deliveryFee > 0 ? order.total - deliveryFee : order.total;
+    const discount   = Number(order.discount_amount) || 0;
+    // total is net of discount and includes delivery → products subtotal before discount
+    const subtotal   = order.total - deliveryFee + discount;
+    const couponCode = escapeHTML(order.coupon_code ?? '');
 
     const itemsHTML = items.map(item => {
         const name = item.variantName ? `${item.name} (${item.variantName})` : item.name;
@@ -106,15 +114,21 @@ function buildHTML(order) {
 
   <div class="solid"></div>
 
-  ${deliveryFee > 0 ? `
+  ${deliveryFee > 0 || discount > 0 ? `
   <div class="total-row" style="font-size:12px;font-weight:bold">
     <span>Subtotal</span>
     <span>${fmt(subtotal)}</span>
   </div>
+  ${discount > 0 ? `
+  <div class="total-row" style="font-size:12px;font-weight:bold">
+    <span>Cupon ${couponCode}</span>
+    <span>-${fmt(discount)}</span>
+  </div>` : ''}
+  ${deliveryFee > 0 ? `
   <div class="total-row" style="font-size:12px;font-weight:bold">
     <span>Costo de envio</span>
     <span>${fmt(deliveryFee)}</span>
-  </div>
+  </div>` : ''}
   <div style="border-top:1px dashed #000;margin:4px 0"></div>
   ` : ''}
   <div class="total-row">

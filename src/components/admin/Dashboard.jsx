@@ -1,4 +1,4 @@
-import { Package, Flame, Clock, QrCode, Tag, ShoppingBag, TrendingUp, Receipt, Wallet } from 'lucide-react';
+import { Package, Flame, Clock, QrCode, Tag, ShoppingBag, TrendingUp, Receipt, Wallet, TicketPercent } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAdminStats } from '../../hooks/useAdminStats';
 import { useSchedule } from '../../hooks/useSchedule';
@@ -162,6 +162,12 @@ export default function Dashboard() {
                     title="Cierre de Caja"
                     description="Cerrá el turno y guardá el registro diario"
                     onClick={() => navigate('/admin/cierre')}
+                />
+                <NavCard
+                    icon={<TicketPercent className="w-5 h-5" style={{ color: G }} />}
+                    title="Cupones"
+                    description="Códigos de descuento para tus promos"
+                    onClick={() => navigate('/admin/cupones')}
                 />
                 <NavCard
                     icon={<Clock className="w-5 h-5" style={{ color: G }} />}

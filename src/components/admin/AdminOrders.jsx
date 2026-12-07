@@ -99,6 +99,11 @@ function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
                     <p className="font-body text-xs mt-0.5" style={{ color: '#555' }}>
                         {order.customer_name} · {relativeTime(order.created_at)}
                     </p>
+                    {Number(order.discount_amount) > 0 && (
+                        <p className="font-body text-[11px] font-bold mt-0.5" style={{ color: '#B45309' }}>
+                            🎟 Cupón {order.coupon_code} · −{formatCurrency(order.discount_amount)}
+                        </p>
+                    )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                     <span className="font-display text-xl leading-none" style={{ color: '#111' }}>
