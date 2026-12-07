@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TrendingUp, TrendingDown, RefreshCw, Trophy, Clock, CalendarDays, BarChart3 } from 'lucide-react';
+import { RefreshCw, Trophy, Clock, CalendarDays, BarChart3 } from 'lucide-react';
 import { useVentas } from '../../hooks/useVentas';
 import { getBusinessDateStr } from '../../lib/businessDay';
 import { topProductsBy } from '../../lib/salesStats';
@@ -28,25 +28,8 @@ function fmtShort(n) {
 
 const VS_LABEL = { today: 'vs ayer', week: 'vs semana pasada', month: 'vs mes pasado', date: 'vs día anterior' };
 
-/* ── Change vs previous period ── */
-function Delta({ pct, vsLabel, onDark }) {
-    if (pct === null || pct === undefined) {
-        return <p className="font-body text-[11px] mt-1" style={{ color: onDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)' }}>Sin datos anteriores</p>;
-    }
-    const up    = pct >= 0;
-    const Icon  = up ? TrendingUp : TrendingDown;
-    const color = onDark ? (up ? '#86efac' : '#fca5a5') : (up ? G : '#dc2626');
-    return (
-        <p className="flex items-center gap-1 font-body text-[11px] font-semibold mt-1" style={{ color }}>
-            <Icon className="w-3.5 h-3.5" />
-            {up ? '+' : ''}{pct.toFixed(1)}%
-            <span className="font-normal" style={{ color: onDark ? 'rgba(255,255,255,0.50)' : 'rgba(0,0,0,0.40)' }}>{vsLabel}</span>
-        </p>
-    );
-}
-
 /* ── KPI card ── */
-function KpiCard({ label, value, pct, vsLabel, highlight }) {
+function KpiCard({ label, value, highlight }) {
     return (
         <div
             className={highlight ? 'rounded-2xl p-4 flex flex-col' : 'admin-card p-4 flex flex-col'}
@@ -56,7 +39,6 @@ function KpiCard({ label, value, pct, vsLabel, highlight }) {
             <p className="font-display leading-none mt-1" style={{ fontSize: 'clamp(1.4rem, 4vw, 2rem)', color: highlight ? '#fff' : INK }}>
                 {value}
             </p>
-            {vsLabel !== undefined && <Delta pct={pct} vsLabel={vsLabel} onDark={highlight} />}
         </div>
     );
 }
@@ -350,11 +332,11 @@ export default function AdminVentas() {
                 </div>
             ) : (
                 <>
-                    {/* KPIs, each compared with the previous period */}
+                    {/* KPIs */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                        <KpiCard label="Facturado (productos)" value={fmt(data?.totalRevenue ?? 0)} pct={data?.pct} vsLabel={vsLabel} highlight />
-                        <KpiCard label="Pedidos" value={orderCount} pct={data?.pctOrders} vsLabel={vsLabel} />
-                        <KpiCard label="Ticket promedio" value={fmt(data?.avgTicket ?? 0)} pct={data?.pctAvgTicket} vsLabel={vsLabel} />
+                        <KpiCard label="Facturado (productos)" value={fmt(data?.totalRevenue ?? 0)} highlight />
+                        <KpiCard label="Pedidos" value={orderCount} />
+                        <KpiCard label="Ticket promedio" value={fmt(data?.avgTicket ?? 0)} />
                         <KpiCard label="Total envíos" value={fmt(data?.totalDelivery ?? 0)} />
                     </div>
 
