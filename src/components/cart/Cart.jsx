@@ -168,6 +168,7 @@ const CartFormSection = memo(function CartFormSection({
 /* ── Coupon section ── */
 function CouponSection({ coupon, discount, error, loading, onApply, onRemove }) {
     const [code, setCode] = useState('');
+    const [open, setOpen] = useState(false);
     const applied = coupon?.valid && discount > 0;
 
     const submit = (e) => {
@@ -180,9 +181,25 @@ function CouponSection({ coupon, discount, error, loading, onApply, onRemove }) 
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: PREMIUM_EASE }}
-            className="rounded-2xl p-5 mb-8"
+            className="rounded-2xl p-5 mb-4"
             style={{ background: CARD, boxShadow: CARD_SHADOW }}
         >
+            {!applied && !open ? (
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-expanded={false}
+                    className="cursor-pointer w-full flex items-center justify-between gap-3 font-body text-sm transition-opacity hover:opacity-70"
+                    style={{ color: BLACK }}
+                >
+                    <span className="flex items-center gap-2">
+                        <TicketPercent className="w-4 h-4" style={{ color: G }} />
+                        ¿Tenés un cupón?
+                    </span>
+                    <span className="font-bold text-xs uppercase tracking-widest" style={{ color: G }}>Agregar</span>
+                </button>
+            ) : (
+            <>
             <label htmlFor="coupon-code" className="flex items-center gap-1.5 font-body text-[10px] font-bold uppercase tracking-[0.22em] mb-2" style={{ color: G }}>
                 <TicketPercent className="w-3 h-3" style={{ color: G }} />
                 ¿Tenés un cupón?
@@ -217,6 +234,7 @@ function CouponSection({ coupon, discount, error, loading, onApply, onRemove }) 
                     <input
                         id="coupon-code"
                         type="text"
+                        autoFocus
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
                         placeholder="Ej: FIESTAS10"
@@ -238,6 +256,8 @@ function CouponSection({ coupon, discount, error, loading, onApply, onRemove }) 
 
             {error && (
                 <p className="font-body text-red-500 text-xs mt-1.5" role="alert">{error}</p>
+            )}
+            </>
             )}
         </motion.div>
     );
@@ -285,6 +305,16 @@ export default function Cart() {
             return;
         }
         setCoupon(data);
+    }, []);
+
+    /* Hide the coupon field entirely when the business has no usable coupon.
+       Fails closed: on RPC error the field stays hidden. */
+    const [couponsAvailable, setCouponsAvailable] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        supabase.rpc('has_active_coupons', { p_business_id: BUSINESS_ID })
+            .then(({ data, error }) => { if (alive) setCouponsAvailable(!error && data === true); });
+        return () => { alive = false; };
     }, []);
 
     const removeCoupon = useCallback(() => {
@@ -594,6 +624,18 @@ export default function Cart() {
 
                 </motion.div>
 
+                {/* ── Cupón ────────────────────── */}
+                {(couponsAvailable || coupon) && (
+                    <CouponSection
+                        coupon={coupon}
+                        discount={discount}
+                        error={couponError}
+                        loading={couponLoading}
+                        onApply={applyCoupon}
+                        onRemove={removeCoupon}
+                    />
+                )}
+
                 {/* ── Modalidad ────────────────── */}
                 <div
                     className="rounded-2xl p-5 mb-4"
@@ -636,17 +678,6 @@ export default function Cart() {
                     />
                 )}
 
-                {/* ── Cupón ────────────────────── */}
-                {orderType && (
-                    <CouponSection
-                        coupon={coupon}
-                        discount={discount}
-                        error={couponError}
-                        loading={couponLoading}
-                        onApply={applyCoupon}
-                        onRemove={removeCoupon}
-                    />
-                )}
 
                 {/* ── Total + CTA — solo desktop ── */}
                 {orderType && (
