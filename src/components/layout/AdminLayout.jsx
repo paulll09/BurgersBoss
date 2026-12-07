@@ -1,53 +1,19 @@
 import { useState, useContext } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-    LayoutDashboard, Package, ShoppingBag,
-    Tag, Flame, Clock, QrCode, TrendingUp, Receipt, Wallet, TicketPercent,
-    LogOut, MoreHorizontal, X,
-} from 'lucide-react';
+import { LogOut, MoreHorizontal, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useOrdersCount } from '../../hooks/useOrders';
 import { BarCtx } from '../../context/barCtx';
 import SubscriptionBanner from '../admin/SubscriptionBanner';
+import { NAV_GROUPS, isActivePath, findNavEntry } from '../admin/adminNav';
+import '../../styles/admin.css';
 
 /* ── Design tokens ── */
 const SIDEBAR_BG   = 'linear-gradient(180deg, #1f5a1f 0%, #1a4a1a 55%, #143a14 100%)';
 const TOPBAR_BG    = '#1a4a1a';
 const SIDEBAR_TEXT = 'rgba(255,255,255,0.62)';
 const CONTENT_BG   = '#dedad4';
-
-/* Group accents: same groups and hues as the dashboard.
-   `light` reads on the dark sidebar, `dark` on white surfaces. */
-const TONES = {
-    home:      { light: '#ffffff', dark: '#2d6a2d', tile: 'rgba(45,106,45,0.10)' },
-    operation: { light: '#86efac', dark: '#2d6a2d', tile: 'rgba(45,106,45,0.10)' },
-    menu:      { light: '#fdba74', dark: '#B45309', tile: 'rgba(180,83,9,0.10)' },
-    settings:  { light: '#cbd5e1', dark: '#475569', tile: 'rgba(71,85,105,0.10)' },
-};
-
-/* ── Navigation, grouped like the dashboard ── */
-const NAV_GROUPS = [
-    { title: null, tone: TONES.home, items: [
-        { path: '/admin/dashboard',  label: 'Panel',      icon: LayoutDashboard },
-    ] },
-    { title: 'Operación del día', tone: TONES.operation, items: [
-        { path: '/admin/orders',     label: 'Pedidos',    icon: ShoppingBag, badge: 0 },
-        { path: '/admin/cierre',     label: 'Cierre',     icon: Wallet },
-        { path: '/admin/ventas',     label: 'Ventas',     icon: TrendingUp },
-        { path: '/admin/gastos',     label: 'Gastos',     icon: Receipt },
-    ] },
-    { title: 'Menú', tone: TONES.menu, items: [
-        { path: '/admin/products',   label: 'Productos',  icon: Package },
-        { path: '/admin/categories', label: 'Categorías', icon: Tag },
-        { path: '/admin/extras',     label: 'Extras',     icon: Flame },
-        { path: '/admin/cupones',    label: 'Cupones',    icon: TicketPercent },
-    ] },
-    { title: 'Configuración', tone: TONES.settings, items: [
-        { path: '/admin/hours',      label: 'Horarios',   icon: Clock },
-        { path: '/admin/qr',         label: 'QR',         icon: QrCode },
-    ] },
-];
 
 const NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items.map(item => ({ ...item, tone: g.tone })));
 const byPath    = (path) => NAV_ITEMS.find(i => i.path === path);
@@ -59,9 +25,6 @@ const BOTTOM_MORE_GROUPS = NAV_GROUPS
     .map(g => ({ ...g, items: g.items.filter(i => !BOTTOM_PRIMARY_PATHS.includes(i.path)) }))
     .filter(g => g.items.length > 0);
 const BOTTOM_MORE = BOTTOM_MORE_GROUPS.flatMap(g => g.items);
-
-const isActivePath = (pathname, path) =>
-    pathname === path || (path !== '/admin/dashboard' && pathname.startsWith(path));
 
 /* ── Sidebar nav item ── */
 function SidebarItem({ item, tone, pathname }) {
@@ -150,6 +113,8 @@ export default function AdminLayout() {
     const [moreOpen, setMoreOpen] = useState(false);
     const ordersCount   = useOrdersCount();
     const { isOpen }    = useContext(BarCtx);
+    const current       = findNavEntry(pathname);
+    const showEyebrow   = current && current.item.path !== '/admin/dashboard';
 
     const withBadge = (item) => item.path === '/admin/orders' ? { ...item, badge: ordersCount } : item;
 
@@ -159,7 +124,7 @@ export default function AdminLayout() {
     };
 
     return (
-        <div style={{ background: CONTENT_BG }}>
+        <div className="admin-shell" style={{ background: CONTENT_BG }}>
 
             {/* ══ SIDEBAR — desktop only ══════════════════════ */}
             <aside
@@ -230,11 +195,19 @@ export default function AdminLayout() {
                     className="sm:hidden flex items-center justify-between px-4 py-3.5 sticky top-0 z-20"
                     style={{ background: TOPBAR_BG }}
                 >
-                    <div className="flex items-center gap-2.5">
-                        <img src="/LogoBurgersBossSinFondo.webp" alt="" className="w-7 h-7 object-contain" />
-                        <span className="font-display text-white uppercase text-base tracking-wide leading-none">
-                            Burgers Boss
-                        </span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <img src="/LogoBurgersBossSinFondo.webp" alt="" className="w-7 h-7 object-contain shrink-0" />
+                        <div className="min-w-0">
+                            <span className="block font-display text-white uppercase text-base tracking-wide leading-none truncate">
+                                {showEyebrow ? current.item.label : 'Burgers Boss'}
+                            </span>
+                            <span className="flex items-center gap-1.5 mt-1">
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ background: isOpen ? '#86efac' : 'rgba(255,255,255,0.35)' }} />
+                                <span className="font-body text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: isOpen ? '#bbf7d0' : 'rgba(255,255,255,0.50)' }}>
+                                    {isOpen ? 'Abierto' : 'Cerrado'}
+                                </span>
+                            </span>
+                        </div>
                     </div>
                     <button
                         onClick={handleLogout}
@@ -249,6 +222,14 @@ export default function AdminLayout() {
                 {/* Page content */}
                 <div className="px-4 sm:px-8 py-6 pb-28 sm:pb-10">
                     <SubscriptionBanner />
+                    {showEyebrow && current.group.title && (
+                        <div className={`${current.item.width ?? 'max-w-4xl'} mx-auto flex items-center gap-2 mb-2`}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: current.group.tone.dark }} />
+                            <p className="font-body text-[10px] font-bold uppercase tracking-[0.26em]" style={{ color: 'rgba(0,0,0,0.45)' }}>
+                                {current.group.title} · <span style={{ color: current.group.tone.dark }}>{current.item.label}</span>
+                            </p>
+                        </div>
+                    )}
                     <Outlet />
                 </div>
             </main>

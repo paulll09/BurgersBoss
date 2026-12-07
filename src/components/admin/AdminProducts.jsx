@@ -1,7 +1,9 @@
 import { useState, useRef, useMemo, useEffect, useDeferredValue } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Plus, Edit2, Trash2, Eye, EyeOff, X, Upload, Image as ImageIcon, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Eye, EyeOff, X, Upload, Image as ImageIcon, Search, Package } from 'lucide-react';
+import EmptyState from './EmptyState';
+import { TONES } from './adminNav';
 import { supabase } from '../../lib/supabase';
 import { useProducts } from '../../hooks/useProducts';
 import toast from 'react-hot-toast';
@@ -426,17 +428,18 @@ export default function AdminProducts() {
                         <div key={i} className="h-20 rounded-2xl bg-surface animate-pulse" />
                     ))
                 ) : filteredProducts.length === 0 ? (
-                    <div className="py-16 text-center flex flex-col items-center gap-3">
-                        <ImageIcon className="w-10 h-10 text-text-dim opacity-40" />
-                        <p className="text-text-muted text-sm">
-                            {products.length === 0 ? 'No hay productos todavía.' : 'No se encontraron productos.'}
-                        </p>
+                    <EmptyState
+                        icon={products.length === 0 ? Package : Search}
+                        tone={TONES.menu}
+                        title={products.length === 0 ? 'Sin productos' : 'Sin resultados'}
+                        hint={products.length === 0 ? 'Cargá el primero para armar tu menú.' : 'No se encontraron productos. Probá con otra búsqueda o categoría.'}
+                    >
                         {products.length === 0 && (
-                            <button onClick={openCreate} className="cursor-pointer mt-1 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest">
-                                Crear primer producto
-                            </button>
+                            <button onClick={openCreate} className="cursor-pointer px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest">
+                            Crear primer producto
+                        </button>
                         )}
-                    </div>
+                    </EmptyState>
                 ) : (
                     paginatedProducts.map((product) => {
                         const catName = categoryMap.get(product.category_id);
@@ -526,17 +529,19 @@ export default function AdminProducts() {
                                 ))
                             ) : filteredProducts.length === 0 ? (
                                 <tr><td colSpan="6" className="p-10 text-center">
-                                    <div className="flex flex-col items-center gap-3">
-                                        <ImageIcon className="w-10 h-10 text-text-dim opacity-40" />
-                                        <p className="text-text-muted text-sm">
-                                            {products.length === 0 ? 'No hay productos todavía.' : 'No se encontraron productos.'}
-                                        </p>
+                                    <EmptyState
+                                        compact
+                                        icon={products.length === 0 ? Package : Search}
+                                        tone={TONES.menu}
+                                        title={products.length === 0 ? 'Sin productos' : 'Sin resultados'}
+                                        hint={products.length === 0 ? 'Cargá el primero para armar tu menú.' : 'No se encontraron productos. Probá con otra búsqueda o categoría.'}
+                                    >
                                         {products.length === 0 && (
-                                            <button onClick={openCreate} className="cursor-pointer mt-1 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest">
-                                                Crear primer producto
-                                            </button>
+                                            <button onClick={openCreate} className="cursor-pointer px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest">
+                            Crear primer producto
+                        </button>
                                         )}
-                                    </div>
+                                    </EmptyState>
                                 </td></tr>
                             ) : (
                                 paginatedProducts.map((product) => (

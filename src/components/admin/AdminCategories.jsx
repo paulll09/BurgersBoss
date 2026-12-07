@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Edit2, Trash2, X, GripVertical } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, GripVertical, Tag } from 'lucide-react';
+import EmptyState from './EmptyState';
+import { TONES } from './adminNav';
 import { supabase } from '../../lib/supabase';
 import { BUSINESS_ID } from '../../lib/config';
 import toast from 'react-hot-toast';
@@ -155,9 +157,7 @@ export default function AdminCategories() {
                         <div key={i} className="h-16 rounded-2xl bg-surface animate-pulse" />
                     ))
                 ) : categories.length === 0 ? (
-                    <div className="py-16 text-center text-text-muted text-sm">
-                        No hay categorías. Creá la primera.
-                    </div>
+                    <EmptyState icon={Tag} tone={TONES.menu} title="Sin categorías" hint="Creá la primera para ordenar el menú." />
                 ) : (
                     categories.map((cat) => (
                         <div key={cat.id} className="flex items-center gap-3 p-4 admin-card">

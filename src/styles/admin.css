@@ -1,0 +1,24 @@
+/* Admin panel polish. Scoped to .admin-shell so the public site is untouched. */
+
+/* Same-width digits: amounts and counters stop shifting when values change */
+.admin-shell {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus, never shown for mouse or touch */
+.admin-shell :focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 2px;
+}
+
+/* Respect the "reduce motion" system setting */
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *,
+  .admin-shell *::before,
+  .admin-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

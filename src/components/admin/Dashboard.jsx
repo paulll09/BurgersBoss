@@ -3,15 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAdminStats } from '../../hooks/useAdminStats';
 import { useSchedule } from '../../hooks/useSchedule';
 import { useOrdersCount } from '../../hooks/useOrders';
+import { TONES } from './adminNav';
 
 const AMBER = '#F59E0B';
-
-/* One accent per navigation group, so the eye can find a section by color */
-const TONES = {
-    operation: { color: '#2d6a2d', tile: 'rgba(45,106,45,0.10)' },
-    menu:      { color: '#B45309', tile: 'rgba(180,83,9,0.10)' },
-    settings:  { color: '#475569', tile: 'rgba(71,85,105,0.10)' },
-};
 
 function greeting(hour) {
     if (hour < 6)  return 'Buenas noches';
@@ -53,7 +47,7 @@ function NavCard({ icon: Icon, tone, title, description, badge, loading, onClick
                 className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
                 style={{ background: tone.tile }}
             >
-                <Icon className="w-5 h-5" style={{ color: tone.color }} />
+                <Icon className="w-5 h-5" style={{ color: tone.dark }} />
             </div>
             <div className="flex-1 min-w-0">
                 <p className="font-display uppercase text-lg leading-none mb-0.5" style={{ color: '#111' }}>
@@ -84,7 +78,7 @@ function NavGroup({ title, tone, children }) {
     return (
         <section className="mb-7">
             <div className="flex items-center gap-2 mb-3">
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: tone.color }} />
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: tone.dark }} />
                 <p className="font-body text-[10px] font-bold uppercase tracking-[0.28em]" style={{ color: 'rgba(0,0,0,0.45)' }}>
                     {title}
                 </p>
