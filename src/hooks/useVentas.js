@@ -8,11 +8,11 @@ import {
     getBusinessDayRange,
     getCurrentBusinessDayStart,
     businessDayStartOf,
-    businessHourOrder,
+
 } from '../lib/businessDay';
+import { buildTimeSeries, buildInsights, pctChange, netRevenue } from '../lib/salesStats';
 
 const SALE_STATUSES = ['confirmed', 'printed'];
-const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -52,13 +52,20 @@ function getRange(period) {
 }
 
 /* ── Aggregate orders into metrics ── */
-function aggregate(orders, period) {
+const SERIES_MODE = { today: 'hour', week: 'weekday', month: 'monthday' };
+
+function aggregate(orders, previous, period, range) {
     const totalDelivery = orders.reduce((s, o) => s + Number(o.delivery_fee || 0), 0);
-    const totalRevenue  = orders.reduce((s, o) => s + Number(o.total) - Number(o.delivery_fee || 0), 0);
+    const totalRevenue  = orders.reduce((s, o) => s + netRevenue(o), 0);
     const orderCount    = orders.length;
     const avgTicket     = orderCount > 0 ? totalRevenue / orderCount : 0;
 
-    // Top products
+    // Previous period, for the comparison in every KPI (delivery excluded)
+    const prevRevenue   = previous.reduce((s, o) => s + netRevenue(o), 0);
+    const prevCount     = previous.length;
+    const prevAvgTicket = prevCount > 0 ? prevRevenue / prevCount : 0;
+
+    // Products: all of them, the screen ranks by quantity or revenue
     const pMap = {};
     orders.forEach(o => {
         (o.items ?? []).forEach(item => {
@@ -68,52 +75,24 @@ function aggregate(orders, period) {
             pMap[key].revenue += (Number(item.price) || 0) * (Number(item.quantity) || 1);
         });
     });
-    const topProducts = Object.values(pMap).sort((a, b) => b.qty - a.qty).slice(0, 8);
+    const products = Object.values(pMap);
 
     // Split
     const deliveryCount  = orders.filter(o => o.order_type === 'delivery').length;
     const efectivoCount  = orders.filter(o => o.payment_method === 'efectivo').length;
 
-    // By time
-    let byTime = [];
+    const mode   = SERIES_MODE[period] ?? 'hour';
+    const series = buildTimeSeries({ mode, current: orders, previous, start: range.start, prevStart: range.prevStart, now: range.end });
 
-    if (period === 'today' || DATE_RE.test(period)) {
-        const hMap = {};
-        orders.forEach(o => {
-            const h = new Date(o.created_at).getHours();
-            if (!hMap[h]) hMap[h] = { label: `${h}:00`, revenue: 0, count: 0 };
-            hMap[h].revenue += Number(o.total) - Number(o.delivery_fee || 0);
-            hMap[h].count++;
-        });
-        byTime = Object.values(hMap).sort((a, b) => businessHourOrder(parseInt(a.label)) - businessHourOrder(parseInt(b.label)));
-    } else if (period === 'week') {
-        const dMap = {};
-        for (let i = 6; i >= 0; i--) {
-            const d = getBusinessDate(); d.setDate(d.getDate() - i);
-            const key = d.toDateString();
-            dMap[key] = { label: `${DAY_NAMES[d.getDay()]} ${d.getDate()}`, revenue: 0, count: 0 };
-        }
-        orders.forEach(o => {
-            const key = getBusinessDate(new Date(o.created_at)).toDateString();
-            if (dMap[key]) { dMap[key].revenue += Number(o.total) - Number(o.delivery_fee || 0); dMap[key].count++; }
-        });
-        byTime = Object.values(dMap);
-    } else {
-        const bd      = getBusinessDate();
-        const today   = bd.getDate();
-        const daysInM = new Date(bd.getFullYear(), bd.getMonth() + 1, 0).getDate();
-        const dMap    = {};
-        for (let d = 1; d <= Math.min(today, daysInM); d++) {
-            dMap[d] = { label: String(d), revenue: 0, count: 0 };
-        }
-        orders.forEach(o => {
-            const d = getBusinessDate(new Date(o.created_at)).getDate();
-            if (dMap[d]) { dMap[d].revenue += Number(o.total) - Number(o.delivery_fee || 0); dMap[d].count++; }
-        });
-        byTime = Object.values(dMap);
-    }
-
-    return { totalRevenue, totalDelivery, orderCount, avgTicket, topProducts, deliveryCount, efectivoCount, byTime };
+    return {
+        totalRevenue, totalDelivery, orderCount, avgTicket, products, deliveryCount, efectivoCount,
+        mode, series,
+        insights: buildInsights({ mode, series, orders, products }),
+        pct:          pctChange(totalRevenue, prevRevenue),
+        pctOrders:    pctChange(orderCount, prevCount),
+        pctAvgTicket: pctChange(avgTicket, prevAvgTicket),
+        pRev: prevRevenue,
+    };
 }
 
 /* ── Hook ── */
@@ -123,7 +102,8 @@ export function useVentas(period) {
 
     const fetch = useCallback(async () => {
         setLoading(true);
-        const { start, end, prevStart, prevEnd } = getRange(period);
+        const range = getRange(period);
+        const { start, end, prevStart, prevEnd } = range;
 
         // Fecha de negocio para filtrar gastos (evita mezcla con día calendario)
         const businessDate = period === 'today'
@@ -135,18 +115,14 @@ export function useVentas(period) {
                 .select('total, delivery_fee, items, order_type, payment_method, created_at')
                 .eq('business_id', BUSINESS_ID).in('status', SALE_STATUSES)
                 .gte('created_at', start.toISOString()).lte('created_at', end.toISOString()),
-            supabase.from('orders').select('total, delivery_fee')
+            supabase.from('orders').select('total, delivery_fee, created_at')
                 .eq('business_id', BUSINESS_ID).in('status', SALE_STATUSES)
                 .gte('created_at', prevStart.toISOString()).lte('created_at', prevEnd.toISOString()),
             fetchExpensesTotal(period, businessDate),
         ]);
 
-        const agg  = aggregate(cur ?? [], period);
-        // Comparación vs período anterior también excluye delivery
-        const pRev = (prev ?? []).reduce((s, o) => s + Number(o.total) - Number(o.delivery_fee || 0), 0);
-        const pct  = pRev > 0 ? ((agg.totalRevenue - pRev) / pRev) * 100 : null;
-
-        setData({ ...agg, pct, pRev, totalExpenses, netProfit: agg.totalRevenue - totalExpenses });
+        const agg = aggregate(cur ?? [], prev ?? [], period, range);
+        setData({ ...agg, totalExpenses, netProfit: agg.totalRevenue - totalExpenses });
         setLoading(false);
     }, [period]);
 
