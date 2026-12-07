@@ -17,7 +17,7 @@ import { inputCls } from '../../utils/styles';
 import { getEffectivePrice, getEffectiveVariantPrice } from '../../utils/price';
 import { getBusinessDateStr, getBusinessDayRange } from '../../lib/businessDay';
 import toast from 'react-hot-toast';
-import { CalendarX } from 'lucide-react';
+import { CalendarX, MapPin, StickyNote } from 'lucide-react';
 import EmptyState from './EmptyState';
 import { TONES } from './adminNav';
 
@@ -42,6 +42,14 @@ function formatCurrency(n) {
 /* ══════════════════════════════════════════════
    ORDER CARD
 ══════════════════════════════════════════════ */
+/* Waiting time color for unpaid orders, computed when the list renders */
+function waitTone(dateStr) {
+    const minutes = (Date.now() - new Date(dateStr)) / 60000;
+    if (minutes >= 30) return { color: '#b91c1c', background: 'rgba(239,68,68,0.10)' };
+    if (minutes >= 15) return { color: '#b45309', background: 'rgba(245,158,11,0.14)' };
+    return { color: '#555', background: 'rgba(0,0,0,0.05)' };
+}
+
 function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
     const [expanded, setExpanded]         = useState(true);
     const [confirmingFee, setConfirmingFee] = useState(false);
@@ -53,6 +61,9 @@ function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
     const modeLabel = order.order_type === 'delivery' ? 'Delivery' : 'Retiro local';
     const payLabel  = { efectivo: 'Efectivo', transferencia: 'Transferencia' }[order.payment_method] ?? '';
     const items     = Array.isArray(order.items) ? order.items : [];
+    const accent    = isConfirmed ? G : '#F59E0B';
+    const ModeIcon  = isDelivery ? Truck : Store;
+    const wait      = isPending ? waitTone(order.created_at) : { color: '#555', background: 'rgba(0,0,0,0.05)' };
 
     return (
         <motion.div
@@ -61,24 +72,44 @@ function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.25 }}
-            className="rounded-2xl overflow-hidden"
+            className="rounded-2xl overflow-hidden relative"
             style={{
-                background: isConfirmed ? 'rgba(45,106,45,0.05)' : '#fff',
-                border: isConfirmed
-                    ? '1.5px solid rgba(45,106,45,0.25)'
-                    : '1.5px solid rgba(0,0,0,0.08)',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                background: '#fff',
+                border: '1px solid rgba(0,0,0,0.08)',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
             }}
         >
+            {/* Status strip: amber = unpaid, green = paid */}
+            <span className="absolute left-0 top-0 bottom-0 w-1.5" style={{ background: accent }} aria-hidden="true" />
+
             {/* Card header */}
             <div
-                className="flex items-center gap-3 px-4 py-3 cursor-pointer select-none"
+                className="flex items-center gap-3 pl-5 pr-4 py-3.5 cursor-pointer select-none"
                 onClick={() => setExpanded(p => !p)}
             >
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-display text-xl leading-none" style={{ color: '#111' }}>
+                        <span className="font-display text-2xl leading-none" style={{ color: '#111' }}>
                             #{padNum(order.order_number)}
+                        </span>
+                        <span
+                            className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full font-body"
+                            style={isDelivery
+                                ? { background: 'rgba(217,119,6,0.12)', color: '#b45309' }
+                                : { background: 'rgba(45,106,45,0.10)', color: G }
+                            }
+                        >
+                            <ModeIcon className="w-3 h-3" />
+                            {isDelivery ? 'Delivery' : 'Retiro'}
+                        </span>
+                        <span
+                            className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full font-body"
+                            style={isConfirmed
+                                ? { background: 'rgba(45,106,45,0.12)', color: G }
+                                : { background: 'rgba(245,158,11,0.14)', color: '#b45309' }
+                            }
+                        >
+                            {isConfirmed ? '✓ Cobrado' : 'Pendiente pago'}
                         </span>
                         <span
                             className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full font-body"
@@ -89,22 +120,19 @@ function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
                         >
                             {order.source === 'web' ? 'Web' : 'Manual'}
                         </span>
-                        <span
-                            className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full font-body"
-                            style={isConfirmed
-                                ? { background: 'rgba(45,106,45,0.12)', color: G }
-                                : { background: 'rgba(245,158,11,0.12)', color: '#d97706' }
-                            }
-                        >
-                            {isConfirmed ? '✓ Cobrado' : 'Pendiente pago'}
+                    </div>
+                    <div className="flex items-center gap-2 mt-1.5 min-w-0">
+                        <p className="font-body text-sm font-semibold truncate" style={{ color: '#111' }}>
+                            {order.customer_name}
+                        </p>
+                        <span className="inline-flex items-center gap-1 font-body text-[11px] font-semibold px-1.5 py-0.5 rounded-md shrink-0" style={wait}>
+                            <Clock className="w-3 h-3" />
+                            {relativeTime(order.created_at)}
                         </span>
                     </div>
-                    <p className="font-body text-xs mt-0.5" style={{ color: '#555' }}>
-                        {order.customer_name} · {relativeTime(order.created_at)}
-                    </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-display text-xl leading-none" style={{ color: '#111' }}>
+                    <span className="font-display text-2xl leading-none" style={{ color: '#111' }}>
                         {formatCurrency(order.total)}
                     </span>
                     {expanded
@@ -125,128 +153,138 @@ function OrderCard({ order, onConfirm, onCancel, onPrint, onFinish }) {
                         style={{ overflow: 'hidden' }}
                     >
                         {/* Items */}
-                        <div className="px-4 pb-3 flex flex-col gap-1.5">
-                            <div className="h-px mb-1" style={{ background: 'rgba(0,0,0,0.07)' }} />
+                        <div className="pl-5 pr-4 pb-3 flex flex-col gap-2.5">
+                            <div className="h-px" style={{ background: 'rgba(0,0,0,0.07)' }} />
                             {items.map((item, i) => (
-                                <div key={i}>
-                                    <div className="flex items-start justify-between gap-2">
-                                        <span className="font-body text-sm" style={{ color: '#111' }}>
-                                            <span className="font-bold">{item.quantity}x</span>{' '}
-                                            {item.name}{item.variantName ? ` (${item.variantName})` : ''}
-                                        </span>
-                                        <span className="font-body text-sm font-semibold shrink-0" style={{ color: '#111' }}>
-                                            {formatCurrency(item.price * item.quantity)}
-                                        </span>
+                                <div key={i} className="flex items-start gap-2.5">
+                                    <span className="font-body text-xs font-bold min-w-[26px] h-[22px] px-1 rounded-md flex items-center justify-center shrink-0"
+                                        style={{ background: 'rgba(0,0,0,0.06)', color: '#111' }}>
+                                        {item.quantity}×
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <span className="font-body text-sm font-medium leading-snug" style={{ color: '#111' }}>
+                                                {item.name}{item.variantName ? ` (${item.variantName})` : ''}
+                                            </span>
+                                            <span className="font-body text-sm font-semibold shrink-0" style={{ color: '#111' }}>
+                                                {formatCurrency(item.price * item.quantity)}
+                                            </span>
+                                        </div>
+                                        {(item.comboOptionName || (item.extras ?? []).length > 0) && (
+                                            <div className="flex flex-wrap gap-1 mt-1">
+                                                {item.comboOptionName && (
+                                                    <span className="font-body text-[11px] font-semibold px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(45,106,45,0.10)', color: G }}>
+                                                        › {item.comboOptionName}
+                                                    </span>
+                                                )}
+                                                {(item.extras ?? []).map((e, j) => (
+                                                    <span key={j} className="font-body text-[11px] px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(45,106,45,0.07)', color: '#1f5a1f' }}>
+                                                        + {e.name}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
-                                    {item.comboOptionName && (
-                                        <p className="font-body text-xs pl-4" style={{ color: '#2d6a2d', fontWeight: 600 }}>
-                                            › {item.comboOptionName}
-                                        </p>
-                                    )}
-                                    {(item.extras ?? []).map((e, j) => (
-                                        <p key={j} className="font-body text-xs pl-4" style={{ color: 'rgba(45,106,45,0.75)' }}>
-                                            + {e.name}
-                                        </p>
-                                    ))}
                                 </div>
                             ))}
 
+                            {/* Customer notes stand out: they change how the order is made */}
+                            {order.notes && (
+                                <div className="flex items-start gap-2 rounded-xl px-3 py-2" style={{ background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)' }}>
+                                    <StickyNote className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#b45309' }} />
+                                    <p className="font-body text-sm" style={{ color: '#78350f' }}>{order.notes}</p>
+                                </div>
+                            )}
+
                             {/* Meta */}
-                            <div className="h-px mt-1" style={{ background: 'rgba(0,0,0,0.07)' }} />
-                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
-                                <p className="font-body text-xs" style={{ color: '#555' }}>
-                                    💳 {payLabel}
-                                </p>
-                                <p className="font-body text-xs" style={{ color: '#555' }}>
-                                    {order.order_type === 'delivery' ? '🚚' : '🏠'} {modeLabel}
-                                </p>
+                            <div className="flex flex-col gap-1">
                                 {order.address && (
-                                    <p className="font-body text-xs" style={{ color: '#555' }}>
-                                        📍 {order.address}
+                                    <p className="flex items-start gap-2 font-body text-sm" style={{ color: '#111' }}>
+                                        <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#b45309' }} />
+                                        {order.address}
                                     </p>
                                 )}
-                                {order.notes && (
-                                    <p className="font-body text-xs" style={{ color: '#555' }}>
-                                        📝 {order.notes}
-                                    </p>
-                                )}
+                                <p className="flex items-center gap-2 font-body text-xs" style={{ color: '#555' }}>
+                                    <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                                    {payLabel} · {modeLabel}
+                                </p>
                             </div>
+                        </div>
 
-                            {/* Actions */}
-                            <div className="flex gap-2 mt-2">
+                        {/* Actions */}
+                        <div className="flex gap-2 pl-5 pr-4 py-3" style={{ background: 'rgba(0,0,0,0.025)', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
+                            <button
+                                onClick={() => onCancel(order.id)}
+                                className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl font-body text-xs font-semibold transition-all active:scale-95 hover:bg-red-50"
+                                style={{ color: '#b91c1c' }}
+                            >
+                                <X className="w-3.5 h-3.5" />
+                                Cancelar
+                            </button>
+
+                            <div className="flex-1" />
+
+                            {isPending && !confirmingFee && (
                                 <button
-                                    onClick={() => onCancel(order.id)}
-                                    className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl font-body text-xs font-semibold transition-all active:scale-95"
-                                    style={{ color: '#555', border: '1px solid rgba(0,0,0,0.10)' }}
+                                    onClick={() => isDelivery ? setConfirmingFee(true) : onConfirm(order.id, 0)}
+                                    className="cursor-pointer flex items-center gap-1.5 px-4 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shadow-[0_4px_14px_rgba(45,106,45,0.28)]"
+                                    style={{ background: G, color: '#fff' }}
                                 >
-                                    <X className="w-3.5 h-3.5" />
-                                    Cancelar
+                                    <Check className="w-4 h-4" />
+                                    Confirmar pago
                                 </button>
+                            )}
 
-                                <div className="flex-1" />
-
-                                {isPending && !confirmingFee && (
+                            {isPending && confirmingFee && (
+                                <div className="flex items-center gap-2 flex-1">
+                                    <div className="relative flex-1">
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm" style={{ color: '#888' }}>$</span>
+                                        <input
+                                            type="number" min="0" step="100"
+                                            value={deliveryFee}
+                                            onChange={e => setDeliveryFee(e.target.value)}
+                                            placeholder="Costo de envío"
+                                            autoFocus
+                                            className="w-full bg-white border border-[rgba(0,0,0,0.12)] rounded-xl pl-7 pr-3 py-2 text-[#111] text-sm focus:outline-none focus:border-[#2d6a2d] transition-all placeholder:text-[rgba(0,0,0,0.28)]"
+                                        />
+                                    </div>
                                     <button
-                                        onClick={() => isDelivery ? setConfirmingFee(true) : onConfirm(order.id, 0)}
-                                        className="cursor-pointer flex items-center gap-1.5 px-4 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shadow-[0_4px_14px_rgba(45,106,45,0.28)]"
+                                        onClick={() => { onConfirm(order.id, parseFloat(deliveryFee) || 0); setConfirmingFee(false); setDeliveryFee(''); }}
+                                        className="cursor-pointer flex items-center gap-1 px-3 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-[0_4px_14px_rgba(45,106,45,0.28)]"
                                         style={{ background: G, color: '#fff' }}
                                     >
                                         <Check className="w-4 h-4" />
-                                        Confirmar pago
                                     </button>
-                                )}
+                                    <button
+                                        onClick={() => { setConfirmingFee(false); setDeliveryFee(''); }}
+                                        className="cursor-pointer p-2 rounded-xl transition-all active:scale-90 shrink-0"
+                                        style={{ color: '#555', border: '1px solid rgba(0,0,0,0.10)' }}
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            )}
 
-                                {isPending && confirmingFee && (
-                                    <div className="flex items-center gap-2 flex-1">
-                                        <div className="relative flex-1">
-                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 font-body text-sm" style={{ color: '#888' }}>$</span>
-                                            <input
-                                                type="number" min="0" step="100"
-                                                value={deliveryFee}
-                                                onChange={e => setDeliveryFee(e.target.value)}
-                                                placeholder="Costo de envío"
-                                                autoFocus
-                                                className="w-full bg-white border border-[rgba(0,0,0,0.12)] rounded-xl pl-7 pr-3 py-2 text-[#111] text-sm focus:outline-none focus:border-[#2d6a2d] transition-all placeholder:text-[rgba(0,0,0,0.28)]"
-                                            />
-                                        </div>
-                                        <button
-                                            onClick={() => { onConfirm(order.id, parseFloat(deliveryFee) || 0); setConfirmingFee(false); setDeliveryFee(''); }}
-                                            className="cursor-pointer flex items-center gap-1 px-3 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shrink-0 shadow-[0_4px_14px_rgba(45,106,45,0.28)]"
-                                            style={{ background: G, color: '#fff' }}
-                                        >
-                                            <Check className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                            onClick={() => { setConfirmingFee(false); setDeliveryFee(''); }}
-                                            className="cursor-pointer p-2 rounded-xl transition-all active:scale-90 shrink-0"
-                                            style={{ color: '#555', border: '1px solid rgba(0,0,0,0.10)' }}
-                                        >
-                                            <X className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                )}
-
-                                {isConfirmed && (
-                                    <>
-                                        <button
-                                            onClick={() => onFinish(order.id)}
-                                            className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl font-body text-xs font-semibold transition-all active:scale-95"
-                                            style={{ color: '#555', border: '1px solid rgba(0,0,0,0.10)' }}
-                                        >
-                                            <Check className="w-3.5 h-3.5" />
-                                            Finalizar
-                                        </button>
-                                        <button
-                                            onClick={() => onPrint(order)}
-                                            className="cursor-pointer flex items-center gap-1.5 px-4 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95"
-                                            style={{ background: G_DARK, color: '#fff', boxShadow: '0 4px 14px rgba(26,74,26,0.35)' }}
-                                        >
-                                            <Printer className="w-4 h-4" />
-                                            Imprimir comanda
-                                        </button>
-                                    </>
-                                )}
-                            </div>
+                            {isConfirmed && (
+                                <>
+                                    <button
+                                        onClick={() => onFinish(order.id)}
+                                        className="cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-xl font-body text-xs font-semibold transition-all active:scale-95"
+                                        style={{ color: '#555', border: '1px solid rgba(0,0,0,0.10)', background: '#fff' }}
+                                    >
+                                        <Check className="w-3.5 h-3.5" />
+                                        Finalizar
+                                    </button>
+                                    <button
+                                        onClick={() => onPrint(order)}
+                                        className="cursor-pointer flex items-center gap-1.5 px-4 py-2 rounded-xl font-body text-sm font-bold uppercase tracking-wider transition-all active:scale-95"
+                                        style={{ background: G_DARK, color: '#fff', boxShadow: '0 4px 14px rgba(26,74,26,0.35)' }}
+                                    >
+                                        <Printer className="w-4 h-4" />
+                                        Imprimir comanda
+                                    </button>
+                                </>
+                            )}
                         </div>
                     </motion.div>
                 )}
