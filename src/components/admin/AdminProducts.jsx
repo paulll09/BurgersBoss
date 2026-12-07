@@ -13,7 +13,7 @@ import { resizeProductImage } from '../../utils/image';
 
 
 import { BUSINESS_ID } from '../../lib/config';
-const EMPTY_FORM = { name: '', description: '', price: '', category_id: '', image_url: '', discount: 0, variants: [], combo_options: [], type: 'burger', is_new: false, is_featured: false };
+const EMPTY_FORM = { name: '', description: '', price: '', category_id: '', image_url: '', discount: 0, variants: [], combo_options: [], type: 'burger', is_new: false, is_featured: false, is_holiday: false };
 
 
 export default function AdminProducts() {
@@ -126,6 +126,7 @@ export default function AdminProducts() {
             type: product.type || 'burger',
             is_new: product.is_new || false,
             is_featured: product.is_featured || false,
+            is_holiday: product.is_holiday || false,
         });
         setImageFile(null);
         setImagePreview(product.image_url || null);
@@ -266,6 +267,7 @@ export default function AdminProducts() {
                 type: form.type || 'burger',
                 is_new: form.is_new || false,
                 is_featured: form.is_featured || false,
+                is_holiday: form.is_holiday || false,
                 combo_options: validComboOptions,
             };
 
@@ -461,6 +463,9 @@ export default function AdminProducts() {
                                         {product.is_featured && !product.is_new && (
                                             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0" style={{ background: '#F59E0B', color: '#0a0a0a' }}>OFERTA</span>
                                         )}
+                                        {product.is_holiday && (
+                                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0" style={{ background: '#B91C1C', color: '#fff' }}>FIESTAS</span>
+                                        )}
                                     </div>
                                     {catName && <p className="text-text-muted text-xs truncate">{catName}</p>}
                                     <div className="mt-0.5">{renderAdminPrice(product)}</div>
@@ -561,6 +566,9 @@ export default function AdminProducts() {
                                                 )}
                                                 {product.is_featured && !product.is_new && (
                                                     <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0" style={{ background: '#F59E0B', color: '#0a0a0a' }}>OFERTA</span>
+                                                )}
+                                                {product.is_holiday && (
+                                                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0" style={{ background: '#B91C1C', color: '#fff' }}>FIESTAS</span>
                                                 )}
                                             </div>
                                             {product.description && <p className="text-text-muted text-xs truncate max-w-[180px] mt-0.5">{product.description}</p>}
@@ -712,6 +720,17 @@ export default function AdminProducts() {
                                             }
                                         >
                                             🔥 Oferta
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setForm(f => ({ ...f, is_holiday: !f.is_holiday }))}
+                                            className="cursor-pointer flex-1 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all active:scale-95"
+                                            style={form.is_holiday
+                                                ? { background: '#B91C1C', color: '#fff', border: '2px solid #B91C1C' }
+                                                : { background: 'transparent', color: 'rgba(0,0,0,0.50)', border: '2px solid rgba(0,0,0,0.10)' }
+                                            }
+                                        >
+                                            🎉 Fiestas
                                         </button>
                                     </div>
                                     <p className="font-body text-[11px] mt-1.5" style={{ color: 'rgba(0,0,0,0.35)', fontStyle: 'italic' }}>

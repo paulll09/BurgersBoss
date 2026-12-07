@@ -10,10 +10,17 @@ import toast from 'react-hot-toast';
 const FOREST_DARK = '#1a4a1a';
 const FOREST      = '#2d6a2d';
 const AMBER       = '#F59E0B';
+const FESTIVE_RED = '#B91C1C';
+
+const BADGES = {
+    new:     { label: '✦ NUEVO',   style: { background: FOREST_DARK, color: '#fff',    boxShadow: '0 2px 8px rgba(26,74,26,0.45)' } },
+    offer:   { label: '🔥 OFERTA', style: { background: AMBER,       color: '#0a0a0a', boxShadow: '0 2px 8px rgba(245,158,11,0.45)' } },
+    holiday: { label: '🎉 FIESTAS', style: { background: FESTIVE_RED, color: '#fff',    boxShadow: '0 2px 8px rgba(185,28,28,0.45)' } },
+};
 
 /* ── Badge ─────────────────────────────────────── */
 function Badge({ type }) {
-    const isNew = type === 'new';
+    const badge = BADGES[type] ?? BADGES.offer;
     return (
         <div
             style={{
@@ -27,13 +34,10 @@ function Badge({ type }) {
                 padding: '4px 9px',
                 borderRadius: '999px',
                 lineHeight: 1,
-                ...(isNew
-                    ? { background: FOREST_DARK, color: '#fff', boxShadow: '0 2px 8px rgba(26,74,26,0.45)' }
-                    : { background: AMBER, color: '#0a0a0a', boxShadow: '0 2px 8px rgba(245,158,11,0.45)' }
-                ),
+                ...badge.style,
             }}
         >
-            {isNew ? '✦ NUEVO' : '🔥 OFERTA'}
+            {badge.label}
         </div>
     );
 }
@@ -259,18 +263,20 @@ function SectionHeading({ eyebrow, title, accent }) {
                         letterSpacing: '-0.01em',
                     }}
                 >
-                    {title}{' '}
+                    {title}{accent ? ' ' : ''}
                 </span>
-                <span
-                    className="font-display uppercase"
-                    style={{
-                        fontSize: 'clamp(2rem, 8vw, 3rem)',
-                        color: FOREST,
-                        letterSpacing: '-0.01em',
-                    }}
-                >
-                    {accent}
-                </span>
+                {accent && (
+                    <span
+                        className="font-display uppercase"
+                        style={{
+                            fontSize: 'clamp(2rem, 8vw, 3rem)',
+                            color: FOREST,
+                            letterSpacing: '-0.01em',
+                        }}
+                    >
+                        {accent}
+                    </span>
+                )}
             </motion.div>
         </motion.div>
     );
@@ -324,16 +330,41 @@ function Strip({ items, badgeType, onOpenModal, loading }) {
    MAIN COMPONENT
 ════════════════════════════════════════════════ */
 export default function SpotlightStrip({ products, loading, onOpenModal }) {
+    const holidayProducts  = products.filter(p => p.is_holiday);
     const newProducts      = products.filter(p => p.is_new);
     const featuredProducts = products.filter(p => p.is_featured && !p.is_new);
 
+    // Holiday row only renders with marked products (no skeleton), so it never flashes empty
+    const hasHoliday  = !loading && holidayProducts.length > 0;
     const hasNew      = loading || newProducts.length > 0;
     const hasFeatured = loading || featuredProducts.length > 0;
 
-    if (!hasNew && !hasFeatured) return null;
+    if (!hasHoliday && !hasNew && !hasFeatured) return null;
 
     return (
         <div style={{ background: '#F5F0E8', paddingTop: '52px' }}>
+
+            {/* ── Holiday edition ── */}
+            {hasHoliday && (
+                <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT}
+                    transition={{ duration: 0.60, ease: PREMIUM_EASE }}
+                    style={{ marginBottom: hasNew || hasFeatured ? '44px' : '16px' }}
+                >
+                    <SectionHeading
+                        eyebrow="BURGERS BOSS · EDICIÓN ESPECIAL"
+                        title="FIESTAS"
+                    />
+                    <Strip
+                        items={holidayProducts}
+                        badgeType="holiday"
+                        onOpenModal={onOpenModal}
+                        loading={false}
+                    />
+                </motion.div>
+            )}
 
             {/* ── New launches ── */}
             {hasNew && (
