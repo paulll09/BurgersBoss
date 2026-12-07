@@ -9,7 +9,7 @@ import {
     Store, Truck, LocateFixed, Image as ImageIcon,
     ShoppingBag, TicketPercent, X,
 } from 'lucide-react';
-import { normalizeCouponCode, computeCouponDiscount, couponValueLabel } from '../../lib/coupon';
+import { normalizeCouponCode, computeCouponDiscount, couponValueLabel, couponErrorMessage, couponRejectionReason } from '../../lib/coupon';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PREMIUM_EASE } from '../../lib/motion';
@@ -399,6 +399,17 @@ export default function Cart() {
                 if (insertError) throw insertError;
                 if (data) { orderNumber = data.order_number; break; }
             } catch (err) {
+                /* The database rejected the coupon (used up, expired or deactivated since it was applied):
+                   stop here so the order is never sent with a discount it no longer has. */
+                const rejection = couponRejectionReason(err);
+                if (rejection) {
+                    const message = `${couponErrorMessage(rejection)}. Quitamos el descuento: revisá el total y volvé a enviar.`;
+                    setCoupon(null);
+                    setCouponRpcError(message);
+                    toast.error(message, { duration: 6000 });
+                    setSubmitting(false);
+                    return;
+                }
                 if (attempt === 2) {
                     console.error('[Order insert failed after 2 attempts]', err);
                     toast.error('Tu pedido se enviará por WhatsApp pero no quedó registrado en el sistema. Avisale al local.', { duration: 8000 });

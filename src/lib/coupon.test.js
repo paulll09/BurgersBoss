@@ -91,3 +91,35 @@ test('rejects invalid optional limits', () => {
     assert.equal(buildCouponPayload(form({ min_order: '-5' })).error, 'El monto mínimo debe ser mayor a 0');
     assert.equal(buildCouponPayload(form({ max_uses: '2.5' })).error, 'El límite de usos debe ser un número entero mayor a 0');
 });
+
+/* ── Usage: pending orders reserve a use until they expire ── */
+import { aggregateCouponUsage, couponRejectionReason } from './coupon.js';
+
+const NOW = new Date('2026-12-07T22:00:00Z');
+const row = (status, extra = {}) => ({ coupon_code: 'PRUEBA10', discount_amount: 1000, status, expires_at: null, ...extra });
+
+test('confirmed and printed orders count as uses and as discounted money', () => {
+    const usage = aggregateCouponUsage([row('confirmed'), row('printed', { discount_amount: 500 })], NOW);
+    assert.deepEqual(usage, { PRUEBA10: { uses: 2, pending: 0, discounted: 1500 } });
+});
+
+test('a pending order that has not expired reserves a use but is not discounted money yet', () => {
+    const usage = aggregateCouponUsage([row('confirmed'), row('pending', { expires_at: '2026-12-07T23:00:00Z' })], NOW);
+    assert.deepEqual(usage, { PRUEBA10: { uses: 2, pending: 1, discounted: 1000 } });
+});
+
+test('expired pending and cancelled orders free the use', () => {
+    const usage = aggregateCouponUsage([
+        row('pending', { expires_at: '2026-12-07T21:00:00Z' }),
+        row('cancelled'),
+    ], NOW);
+    assert.deepEqual(usage, {});
+});
+
+test('maps the database rejection to a reason, ignores other errors', () => {
+    assert.equal(couponRejectionReason({ message: 'COUPON_EXHAUSTED' }), 'exhausted');
+    assert.equal(couponRejectionReason({ message: 'COUPON_EXPIRED' }), 'expired');
+    assert.equal(couponRejectionReason({ message: 'COUPON_INVALID' }), 'invalid');
+    assert.equal(couponRejectionReason({ message: 'network error' }), null);
+    assert.equal(couponRejectionReason(null), null);
+});
