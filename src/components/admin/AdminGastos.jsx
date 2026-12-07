@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Trash2, Edit2, X, Tag, Check } from 'lucide-react';
 import { useExpenses, useExpenseCategories } from '../../hooks/useExpenses';
-import { getBusinessDayDate, fetchScheduleOnce } from '../../hooks/useSchedule';
+import { getBusinessDateStr } from '../../lib/businessDay';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { inputCls } from '../../utils/styles';
 import toast from 'react-hot-toast';
@@ -166,26 +166,13 @@ function CategoryModal({ onClose }) {
 /* ════════════════════════════════════════════
    EXPENSE FORM (inline at top)
 ════════════════════════════════════════════ */
-function localToday() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-async function getSessionDate() {
-    try {
-        const schedule = await fetchScheduleOnce();
-        return getBusinessDayDate(schedule);
-    } catch {
-        return localToday();
-    }
-}
+/* Business date (06:00 cutoff): a 01:30 expense counts for the shift that opened yesterday */
+const localToday = getBusinessDateStr;
 
 const EMPTY = { amount: '', description: '', category_id: '', date: localToday() };
 
 function ExpenseFormWithDate(props) {
-    const [sessionDate, setSessionDate] = useState(localToday());
-    useEffect(() => { getSessionDate().then(setSessionDate); }, []);
-    return <ExpenseForm {...props} defaultDate={sessionDate} />;
+    return <ExpenseForm {...props} defaultDate={localToday()} />;
 }
 
 function ExpenseForm({ categories, onSave, editingExpense, onCancelEdit, defaultDate }) {

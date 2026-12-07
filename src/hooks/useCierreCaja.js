@@ -2,12 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { BUSINESS_ID } from '../lib/config';
 import { fetchExpensesTotal } from './useExpenses';
-import { getBusinessDayStart, getBusinessDayDate, fetchScheduleOnce } from './useSchedule';
+import { getCurrentBusinessDayStart, getBusinessDateStr } from '../lib/businessDay';
 
-/* Kept for backwards-compat — components should prefer the hook's businessDate field */
+/* Kept for backwards-compat — returns the current business date (06:00 cutoff) */
 export function todayStr() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return getBusinessDateStr();
 }
 
 export function useCierreCaja() {
@@ -19,11 +18,11 @@ export function useCierreCaja() {
 
     const fetch = useCallback(async () => {
         setLoading(true);
-        const schedule = await fetchScheduleOnce();
-        const start    = getBusinessDayStart(schedule);
-        const fecha    = getBusinessDayDate(schedule);
+        const now   = new Date();
+        const start = getCurrentBusinessDayStart(now);
+        const fecha = getBusinessDateStr(now);
         setBusinessDate(fecha);
-        const end      = new Date().toISOString();
+        const end   = now.toISOString();
 
         const [
             { data: orders },

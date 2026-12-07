@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, RefreshCw } from 'lucide-react';
 import { useVentas } from '../../hooks/useVentas';
+import { getBusinessDateStr } from '../../lib/businessDay';
 
 const G      = '#2d6a2d';
 const G_DARK = '#1a4a1a';
@@ -125,10 +126,7 @@ function SplitRow({ label, count, total, color }) {
 const PERIODS     = [{ id: 'today', label: 'Hoy' }, { id: 'week', label: 'Semana' }, { id: 'month', label: 'Mes' }, { id: 'date', label: 'Fecha' }];
 const CHART_LABEL = { today: 'Ventas por hora', week: 'Ventas por día', month: 'Ventas por día del mes', date: 'Ventas por hora' };
 
-function todayStr() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+const todayStr = getBusinessDateStr;
 
 export default function AdminVentas() {
     const [tab, setTab]         = useState('today');   // 'today' | 'week' | 'month' | 'date'

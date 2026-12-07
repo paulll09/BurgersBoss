@@ -15,6 +15,7 @@ import { useConfirm } from '../ui/ConfirmDialog';
 import { printTicket } from '../../lib/printTicket';
 import { inputCls } from '../../utils/styles';
 import { getEffectivePrice, getEffectiveVariantPrice } from '../../utils/price';
+import { getBusinessDateStr, getBusinessDayRange } from '../../lib/businessDay';
 import toast from 'react-hot-toast';
 
 /* ── Design tokens ── */
@@ -716,17 +717,15 @@ export default function AdminOrders() {
     const [manualOpen, setManualOpen] = useState(false);
     const [history, setHistory]   = useState([]);
     const [historyLoading, setHistoryLoading] = useState(false);
-    const [historyDate, setHistoryDate] = useState(() => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    });
+    const [historyDate, setHistoryDate] = useState(() => getBusinessDateStr());
 
     /* ── Load history ── */
     const loadHistory = useCallback(async (date) => {
         setHistoryLoading(true);
-        // Usar hora local → ISO UTC para que coincida con el timezone del negocio
-        const from = new Date(date + 'T00:00:00').toISOString();
-        const to   = new Date(date + 'T23:59:59.999').toISOString();
+        // Business day: date 06:00 → next day 05:59:59.999 (local), sent as ISO UTC
+        const { start, end } = getBusinessDayRange(date);
+        const from = start.toISOString();
+        const to   = end.toISOString();
         const { data, error } = await supabase
             .from('orders')
             .select('*')
@@ -921,7 +920,7 @@ export default function AdminOrders() {
                         <input
                             type="date"
                             value={historyDate}
-                            max={(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })()}
+                            max={getBusinessDateStr()}
                             onChange={e => { setHistoryDate(e.target.value); loadHistory(e.target.value); }}
                             className="bg-white border border-[rgba(0,0,0,0.12)] rounded-xl px-3 py-2.5 text-[#111] text-sm focus:outline-none focus:border-[#2d6a2d] transition-all"
                         />

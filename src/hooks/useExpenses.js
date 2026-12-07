@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { BUSINESS_ID } from '../lib/config';
+import { getBusinessDate } from '../lib/businessDay';
 
 /* ── Date range helpers ── */
 function localStr(d) {
@@ -8,7 +9,7 @@ function localStr(d) {
 }
 
 function periodRange(period) {
-    const now = new Date();
+    const now = getBusinessDate();
     if (period === 'today') {
         const today = localStr(now);
         return { from: today, to: today };
