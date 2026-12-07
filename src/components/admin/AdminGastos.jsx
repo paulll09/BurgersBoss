@@ -1,7 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Trash2, Edit2, X, Tag, Check } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Tag, Check, Receipt } from 'lucide-react';
+import EmptyState from './EmptyState';
+import { TONES } from './adminNav';
 import { useExpenses, useExpenseCategories } from '../../hooks/useExpenses';
 import { getBusinessDateStr } from '../../lib/businessDay';
 import { useConfirm } from '../ui/ConfirmDialog';
@@ -349,10 +351,7 @@ export default function AdminGastos() {
                     {[...Array(3)].map((_, i) => <div key={i} className="h-14 rounded-xl animate-pulse" style={{ background: 'rgba(255,255,255,0.7)' }} />)}
                 </div>
             ) : expenses.length === 0 ? (
-                <div className="py-16 text-center">
-                    <p className="font-display uppercase text-2xl mb-2" style={{ color: 'rgba(0,0,0,0.22)' }}>Sin gastos</p>
-                    <p className="admin-sub">Registrá el primer gasto del período.</p>
-                </div>
+                <EmptyState icon={Receipt} tone={TONES.operation} title="Sin gastos" hint="Registrá el primer gasto del período." />
             ) : (
                 <div className="flex flex-col gap-4">
                     {grouped.map(([date, items]) => (

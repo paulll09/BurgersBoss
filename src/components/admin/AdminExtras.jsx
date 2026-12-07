@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Edit2, Trash2, X, Eye, EyeOff } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Eye, EyeOff, Flame } from 'lucide-react';
+import EmptyState from './EmptyState';
+import { TONES } from './adminNav';
 import { supabase } from '../../lib/supabase';
 import { useExtras } from '../../hooks/useExtras';
 import { useConfirm } from '../ui/ConfirmDialog';
@@ -120,12 +122,11 @@ export default function AdminExtras() {
                 {loading ? (
                     [...Array(3)].map((_, i) => <div key={i} className="h-16 rounded-2xl bg-surface animate-pulse" />)
                 ) : extras.length === 0 ? (
-                    <div className="py-16 text-center flex flex-col items-center gap-3">
-                        <p className="text-text-muted text-sm">No hay extras todavía.</p>
+                    <EmptyState icon={Flame} tone={TONES.menu} title="Sin extras" hint="Sumá agregados como queso, bacon o salsas.">
                         <button onClick={openCreate} className="cursor-pointer px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold uppercase tracking-widest">
                             Crear primer extra
                         </button>
-                    </div>
+                    </EmptyState>
                 ) : (
                     extras.map(extra => (
                         <div key={extra.id} className={`flex items-center gap-3 p-4 admin-card transition-all ${!extra.visible ? 'opacity-50' : ''}`}>

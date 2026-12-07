@@ -17,6 +17,9 @@ import { inputCls } from '../../utils/styles';
 import { getEffectivePrice, getEffectiveVariantPrice } from '../../utils/price';
 import { getBusinessDateStr, getBusinessDayRange } from '../../lib/businessDay';
 import toast from 'react-hot-toast';
+import { CalendarX } from 'lucide-react';
+import EmptyState from './EmptyState';
+import { TONES } from './adminNav';
 
 /* ── Design tokens ── */
 const G      = '#2d6a2d';
@@ -934,9 +937,7 @@ export default function AdminOrders() {
                             <div key={i} className="h-14 rounded-xl bg-white animate-pulse" style={{ border: '1px solid rgba(0,0,0,0.07)' }} />
                         ))
                     ) : history.length === 0 ? (
-                        <p className="py-12 text-center font-body text-sm" style={{ color: '#555' }}>
-                            Sin pedidos ese día.
-                        </p>
+                        <EmptyState compact icon={CalendarX} tone={TONES.operation} title="Sin pedidos" hint="No hubo pedidos registrados ese día. Probá con otra fecha." />
                     ) : (
                         history.map(order => (
                             <HistoryRow key={order.id} order={order} onReprint={printTicket} onDelete={handleDeleteHistory} />
