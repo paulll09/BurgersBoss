@@ -1,3 +1,6 @@
+-- NOTE: supabase_coupons_enforce.sql replaces the coupon functions in this file.
+-- If you re-run this file, run supabase_coupons_enforce.sql again afterwards.
+
 -- ============================================================
 -- COUPONS SETUP — cupones de descuento (porcentaje y monto fijo)
 -- Ejecutar en Supabase Dashboard > SQL Editor

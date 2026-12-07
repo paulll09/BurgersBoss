@@ -101,7 +101,7 @@ function CouponForm({ onCreate }) {
             </div>
 
             <p className="font-body text-[11px] mt-3" style={{ color: 'rgba(0,0,0,0.40)', fontStyle: 'italic' }}>
-                El descuento se aplica sobre los productos, no sobre el envío. Solo cuentan como usos los pedidos confirmados.
+                El descuento se aplica sobre los productos, no sobre el envío. Un pedido pendiente reserva un uso; si se cancela o vence sin confirmar, el uso se libera.
             </p>
 
             <button type="submit" disabled={saving}
@@ -160,6 +160,11 @@ function CouponRow({ coupon, stats, onToggle, onDelete }) {
                     <p className="font-display text-lg leading-none mt-0.5" style={{ color: '#111' }}>
                         {uses}{coupon.max_uses ? ` / ${coupon.max_uses}` : ''}
                     </p>
+                    {stats?.pending > 0 && (
+                        <p className="font-body text-[10px] mt-0.5" style={{ color: '#92400e' }}>
+                            {stats.pending} pendiente{stats.pending > 1 ? 's' : ''}
+                        </p>
+                    )}
                 </div>
                 <div className="rounded-xl px-3 py-2" style={{ background: '#F5F0E8' }}>
                     <p className="font-body text-[10px] uppercase tracking-widest" style={{ color: '#666' }}>Descontado</p>

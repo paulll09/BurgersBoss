@@ -94,3 +94,31 @@ export function buildCouponPayload(form) {
         error: null,
     };
 }
+
+/* A coupon use is taken by confirmed/printed orders and by pending orders that
+   have not expired yet (pending orders expire after 90 min if nobody confirms them).
+   Must match the predicate in supabase_coupons_enforce.sql. */
+function reservesUse(order, now) {
+    if (order.status === 'confirmed' || order.status === 'printed') return true;
+    if (order.status !== 'pending') return false;
+    return order.expires_at == null || new Date(order.expires_at) > now;
+}
+
+/** Rows: { coupon_code, discount_amount, status, expires_at } → { CODE: { uses, pending, discounted } } */
+export function aggregateCouponUsage(rows, now = new Date()) {
+    const stats = {};
+    for (const o of rows ?? []) {
+        if (!o.coupon_code || !reservesUse(o, now)) continue;
+        const s = stats[o.coupon_code] ??= { uses: 0, pending: 0, discounted: 0 };
+        s.uses++;
+        if (o.status === 'pending') s.pending++;
+        else s.discounted += Number(o.discount_amount) || 0;
+    }
+    return stats;
+}
+
+/** Reason when the database rejected an order because of its coupon, else null. */
+export function couponRejectionReason(error) {
+    const match = /COUPON_(INVALID|EXPIRED|EXHAUSTED)/.exec(error?.message ?? '');
+    return match ? match[1].toLowerCase() : null;
+}

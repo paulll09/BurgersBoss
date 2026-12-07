@@ -1,3 +1,6 @@
+-- NOTE: supabase_coupons_enforce.sql replaces the coupon functions in this file.
+-- If you re-run this file, run supabase_coupons_enforce.sql again afterwards.
+
 -- Coupon field visibility
 -- Run once in the Supabase SQL editor, after supabase_coupons_setup.sql.
 -- has_active_coupons() tells the public cart whether to show the coupon field.

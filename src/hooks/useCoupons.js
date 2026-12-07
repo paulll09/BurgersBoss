@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { BUSINESS_ID } from '../lib/config';
+import { aggregateCouponUsage } from '../lib/coupon';
 
-const SALE_STATUSES = ['confirmed', 'printed'];
+/* Statuses that can hold a coupon use; aggregateCouponUsage drops expired pending ones. */
+const USE_STATUSES = ['pending', 'confirmed', 'printed'];
 
-/* Admin coupons + usage stats (only confirmed/printed orders count as uses). */
+/* Admin coupons + usage stats (confirmed/printed orders plus unexpired pending ones). */
 export function useCoupons() {
     const [coupons, setCoupons] = useState([]);
-    const [usage, setUsage]     = useState({});   // { CODE: { uses, discounted } }
+    const [usage, setUsage]     = useState({});   // { CODE: { uses, pending, discounted } }
     const [loading, setLoading] = useState(true);
 
     const fetch = useCallback(async () => {
@@ -16,21 +18,14 @@ export function useCoupons() {
             supabase.from('coupons').select('*')
                 .eq('business_id', BUSINESS_ID)
                 .order('created_at', { ascending: false }),
-            supabase.from('orders').select('coupon_code, discount_amount')
+            supabase.from('orders').select('coupon_code, discount_amount, status, expires_at')
                 .eq('business_id', BUSINESS_ID)
-                .in('status', SALE_STATUSES)
+                .in('status', USE_STATUSES)
                 .not('coupon_code', 'is', null),
         ]);
 
-        const stats = {};
-        (orderRows ?? []).forEach(o => {
-            const s = stats[o.coupon_code] ??= { uses: 0, discounted: 0 };
-            s.uses++;
-            s.discounted += Number(o.discount_amount) || 0;
-        });
-
         setCoupons(couponRows ?? []);
-        setUsage(stats);
+        setUsage(aggregateCouponUsage(orderRows));
         setLoading(false);
     }, []);
 
