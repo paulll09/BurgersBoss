@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTimeSeries, pctChange, topProductsBy, buildInsights } from './salesStats.js';
+import { buildTimeSeries, pctChange, topProductsBy, buildInsights, buildOrderList } from './salesStats.js';
 
 const order = (y, mo, d, h, total, extra = {}) =>
     ({ created_at: new Date(y, mo, d, h, 15).toISOString(), total, delivery_fee: 0, ...extra });
@@ -77,4 +77,22 @@ test('insights: best day, peak hour and star product; empty data gives nothing',
         { label: 'Producto estrella', value: 'Doble', detail: 8000 },
     ]);
     assert.deepEqual(buildInsights({ mode: 'hour', series: [], orders: [], products: [] }), []);
+});
+
+test('order list: newest first, net excludes delivery, totals match net revenue', () => {
+    const list = buildOrderList([
+        order(2026, 11, 7, 20, 10000, { id: 'a', order_number: 1, customer_name: 'Ana', delivery_fee: 1500, order_type: 'delivery', payment_method: 'efectivo', items: [{ name: 'Boss', quantity: 2, price: 4250 }] }),
+        order(2026, 11, 7, 22, 6000,  { id: 'b', order_number: 2, customer_name: 'Beto', order_type: 'takeaway', payment_method: 'transferencia' }),
+    ]);
+    assert.deepEqual(list.rows.map(r => r.id), ['b', 'a']);
+    assert.equal(list.rows[1].net, 8500);
+    assert.equal(list.rows[1].deliveryFee, 1500);
+    assert.deepEqual(list.rows[1].items, [{ name: 'Boss', quantity: 2, price: 4250 }]);
+    assert.deepEqual(list.rows[0].items, []);
+    assert.equal(list.total, 14500);
+    assert.equal(list.count, 2);
+});
+
+test('order list: empty input', () => {
+    assert.deepEqual(buildOrderList([]), { rows: [], total: 0, count: 0 });
 });

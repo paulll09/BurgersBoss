@@ -250,6 +250,68 @@ function SplitBar({ title, parts }) {
     );
 }
 
+/* ── Day order list: read-only, newest first, totals exclude delivery ── */
+const padNum  = n => String(n).padStart(4, '0');
+const fmtTime = iso => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+function OrderRow({ row }) {
+    const [open, setOpen] = useState(false);
+    const isDelivery = row.orderType === 'delivery';
+    return (
+        <li className="border-b last:border-b-0" style={{ borderColor: 'rgba(0,0,0,0.07)' }}>
+            <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+                className="cursor-pointer w-full flex items-center gap-3 py-2.5 text-left">
+                <span className="font-body text-xs tabular-nums w-11 shrink-0" style={{ color: MUTED }}>{fmtTime(row.createdAt)}</span>
+                <span className="flex-1 min-w-0">
+                    <span className="block font-body text-sm font-semibold truncate" style={{ color: INK }}>
+                        #{padNum(row.orderNumber)} · {row.customerName}
+                    </span>
+                    <span className="flex items-center gap-1.5 mt-0.5">
+                        <span className="font-body text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                            style={{ background: isDelivery ? 'rgba(217,119,6,0.12)' : 'rgba(45,106,45,0.12)', color: isDelivery ? '#92400e' : G_DARK }}>
+                            {isDelivery ? 'Delivery' : 'Retiro'}
+                        </span>
+                        <span className="font-body text-[11px]" style={{ color: MUTED }}>
+                            {row.paymentMethod === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+                        </span>
+                    </span>
+                </span>
+                <span className="text-right shrink-0">
+                    <span className="block font-body text-sm font-bold tabular-nums" style={{ color: INK }}>{fmt(row.net)}</span>
+                    {row.deliveryFee > 0 && <span className="block font-body text-[10px] tabular-nums" style={{ color: MUTED }}>+ {fmt(row.deliveryFee)} envío</span>}
+                </span>
+            </button>
+            {open && (
+                <ul className="pb-3 pl-14 flex flex-col gap-1">
+                    {row.items.map((it, i) => {
+                        const qty = Number(it.quantity) || 1;
+                        return (
+                            <li key={i} className="flex justify-between gap-2 font-body text-xs" style={{ color: MUTED }}>
+                                <span>{qty}× {it.name}{it.variantName ? ` (${it.variantName})` : ''}</span>
+                                <span className="tabular-nums">{fmt((Number(it.price) || 0) * qty)}</span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </li>
+    );
+}
+
+function OrderList({ list }) {
+    if (!list || list.count === 0) return null;
+    return (
+        <div className="admin-card p-5 mb-4">
+            <p className="admin-label mb-1">Pedidos del día</p>
+            <ul>{list.rows.map(r => <OrderRow key={r.id} row={r} />)}</ul>
+            <div className="flex items-center justify-between pt-3 mt-1 border-t" style={{ borderColor: 'rgba(0,0,0,0.10)' }}>
+                <span className="font-body text-sm" style={{ color: MUTED }}>{list.count} pedido{list.count !== 1 ? 's' : ''}</span>
+                <span className="font-body text-sm font-bold tabular-nums" style={{ color: INK }}>{fmt(list.total)}</span>
+            </div>
+        </div>
+    );
+}
+
 /* ════════════════════════════════════════════
    ADMIN VENTAS
 ════════════════════════════════════════════ */
@@ -350,6 +412,8 @@ export default function AdminVentas() {
                             : <EmptyState compact icon={BarChart3} tone={TONES.operation} title="Sin ventas" hint="No hay pedidos confirmados en este período." />
                         }
                     </div>
+
+                    <OrderList list={data?.orderList} />
 
                     {/* Ganancia estimada */}
                     <div className="admin-card p-5 mb-4">
