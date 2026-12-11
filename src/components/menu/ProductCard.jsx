@@ -6,6 +6,8 @@ import toast from 'react-hot-toast';
 import { BarCtx } from '../../context/barCtx';
 import { getEffectivePrice, hasDiscount, getEffectiveVariantPrice, variantHasDiscount } from '../../utils/price';
 import { PREMIUM_EASE } from '../../lib/motion';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
+import { SparkleBurst } from '../seasonal/AddButtonFestive';
 
 const FOREST      = '#2d6a2d';
 const FOREST_DARK = '#1a4a1a';
@@ -24,6 +26,11 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
     const { isOpen } = useContext(BarCtx);
     const [imgLoaded, setImgLoaded] = useState(false);
     const reduced    = useReducedMotion();
+    const christmas  = useChristmasTheme();
+    // Seasonal sparkle burst: which button fired it and a counter to restart the animation.
+    const [burst, setBurst] = useState({ target: null, n: 0 });
+    const fireBurst = (target) => { if (christmas) setBurst((b) => ({ target, n: b.n + 1 })); };
+    const burstFor = (target) => (burst.target === target ? burst.n : 0);
 
     const variants        = product.product_variants || [];
     const hasVariants     = variants.length > 0;
@@ -212,12 +219,13 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                         </div>
                         {isOpen && (
                             <button
-                                onClick={handleAdd}
-                                className="add-btn cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
+                                onClick={(e) => { fireBurst('main'); handleAdd(e); }}
+                                className="add-btn relative cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
                                 style={{ width: '42px', height: '42px', background: FOREST_DARK, boxShadow: '0 4px 14px rgba(26,74,26,0.35)', border: 'none', flexShrink: 0 }}
                                 aria-label={`Agregar ${product.name}`}
                             >
                                 <Plus className="w-5 h-5" strokeWidth={2.5} />
+                                <SparkleBurst trigger={burstFor('main')} />
                             </button>
                         )}
                     </div>
@@ -250,8 +258,8 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                         </div>
                         {isOpen && (
                             <button
-                                onClick={handleAdd}
-                                className="add-btn cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
+                                onClick={(e) => { fireBurst('main'); handleAdd(e); }}
+                                className="add-btn relative cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
                                 style={{
                                     width: '42px', height: '42px',
                                     background: FOREST_DARK,
@@ -262,6 +270,7 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                                 aria-label={`Agregar ${product.name}`}
                             >
                                 <Plus className="w-5 h-5" strokeWidth={2.5} />
+                                <SparkleBurst trigger={burstFor('main')} />
                             </button>
                         )}
                     </div>
@@ -290,12 +299,13 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                         </div>
                         {isOpen && (
                             <button
-                                onClick={(e) => { e.stopPropagation(); setShowVariants(true); }}
-                                className="add-btn cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
+                                onClick={(e) => { e.stopPropagation(); fireBurst('main'); setShowVariants(true); }}
+                                className="add-btn relative cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
                                 style={{ width: '42px', height: '42px', background: FOREST_DARK, boxShadow: '0 4px 14px rgba(26,74,26,0.35)', border: 'none', flexShrink: 0 }}
                                 aria-label={`Ver opciones de ${product.name}`}
                             >
                                 <Plus className="w-5 h-5" strokeWidth={2.5} />
+                                <SparkleBurst trigger={burstFor('main')} />
                             </button>
                         )}
                     </div>
@@ -355,8 +365,8 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                                         </div>
                                         {isOpen && (
                                             <button
-                                                onClick={(e) => handleAddVariant(e, variant)}
-                                                className="add-btn cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
+                                                onClick={(e) => { fireBurst(vIdx); handleAddVariant(e, variant); }}
+                                                className="add-btn relative cursor-pointer flex items-center justify-center rounded-full text-white active:scale-90"
                                                 style={{
                                                     width: '38px', height: '38px',
                                                     background: FOREST_DARK,
@@ -367,6 +377,7 @@ export default function ProductCard({ product, categoryName, onOpenModal }) {
                                                 aria-label={`Agregar ${product.name} ${variant.name}`}
                                             >
                                                 <Plus className="w-4 h-4" strokeWidth={2.5} />
+                                                <SparkleBurst trigger={burstFor(vIdx)} distance={24} />
                                             </button>
                                         )}
                                     </div>

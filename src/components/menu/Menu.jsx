@@ -4,6 +4,8 @@ import ProductCard from './ProductCard';
 import ProductModal from './ProductModal';
 import SpotlightStrip from './SpotlightStrip';
 import { useExtras } from '../../hooks/useExtras';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
+import MenuOrnaments from '../seasonal/MenuOrnaments';
 import { MotionDiv, slideLeft, staggerContainer, VIEWPORT, PREMIUM_EASE } from '../../lib/motion';
 
 
@@ -32,6 +34,7 @@ function ProductCardSkeleton({ delay = 0 }) {
 
 export default function Menu({ products, categories, loading, error, refetch }) {
     const { extras } = useExtras();
+    const christmas = useChristmasTheme();
     const [modalProduct, setModalProduct] = useState(null);
     const [activeSection, setActiveSection] = useState(null);
 
@@ -139,7 +142,7 @@ export default function Menu({ products, categories, loading, error, refetch }) 
 
             {/* ── Heading "Nuestro Menú" ── */}
             <motion.div
-                className="px-5 sm:px-6"
+                className="relative px-5 sm:px-6"
                 style={{ paddingTop: '52px', paddingBottom: '8px', textAlign: 'center' }}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -153,6 +156,7 @@ export default function Menu({ products, categories, loading, error, refetch }) 
                     <span style={{ color: '#0a0a0a' }}>Nuestro </span>
                     <span style={{ color: '#2d6a2d' }}>Menú</span>
                 </p>
+                {christmas && <MenuOrnaments />}
             </motion.div>
 
             {/* ── Barra de categorías sticky ── */}

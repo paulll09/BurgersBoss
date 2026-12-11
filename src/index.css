@@ -250,6 +250,51 @@ body, #root {
   will-change: transform;
 }
 
+/* Seasonal: Christmas loader — logo reveal with a warm gold glow and drifting gold specks */
+@keyframes xmas-logo-in {
+  0%   { opacity: 0; transform: scale(0.88); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-xmas-logo-in {
+  animation: xmas-logo-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes xmas-glow {
+  0%   { opacity: 0; transform: scale(0.7); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-xmas-glow {
+  animation: xmas-glow 1.2s ease-out both;
+}
+@keyframes xmas-specks {
+  from { transform: translateY(-240px); }
+  to   { transform: translateY(0); }
+}
+.xmas-specks {
+  position: absolute;
+  inset: -240px 0 0 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 40px 60px, rgba(232,199,122,0.85), transparent),
+    radial-gradient(1.2px 1.2px at 150px 190px, rgba(232,199,122,0.6), transparent),
+    radial-gradient(2px 2px at 260px 110px, rgba(255,236,190,0.7), transparent),
+    radial-gradient(1.2px 1.2px at 330px 30px, rgba(232,199,122,0.55), transparent);
+  background-size: 380px 240px;
+  animation: xmas-specks 9s linear infinite;
+  will-change: transform;
+}
+.xmas-specks.slow {
+  background-size: 520px 300px;
+  opacity: 0.5;
+  animation-duration: 15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-xmas-logo-in,
+  .animate-xmas-glow,
+  .xmas-specks {
+    animation: none;
+  }
+}
+
 @keyframes dot-blink {
   0%, 20% { opacity: 0; }
   50%     { opacity: 1; }
@@ -374,6 +419,22 @@ body, #root {
   transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Seasonal: gold sparkle burst from the add button */
+@keyframes sparkle-ray {
+  0%   { opacity: 1; transform: translate(-50%, -50%) rotate(var(--ray)) translateY(0) scale(0.3); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--ray)) translateY(calc(var(--dist) * -1)) scale(1); }
+}
+.sparkle-ray {
+  display: block;
+  line-height: 0;
+  opacity: 0;
+  animation: sparkle-ray 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparkle-burst { display: none; }
+}
+
 .variant-row {
   animation: variant-slide 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -395,6 +456,41 @@ body, #root {
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
+  }
+}
+
+/* Seasonal: Christmas garland hanging from the navbar */
+@keyframes garland-sway {
+  from { transform: translateX(-50%) rotate(-0.6deg); }
+  to   { transform: translateX(-50%) rotate(0.6deg); }
+}
+
+.animate-garland-sway {
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  animation: garland-sway 7s ease-in-out infinite alternate;
+}
+
+/* Each ornament swings from its loop */
+@keyframes ornament-swing {
+  from { transform: rotate(-4deg); }
+  to   { transform: rotate(4deg); }
+}
+.animate-ornament-swing {
+  transform-origin: 50% 0;
+  animation: ornament-swing 3s ease-in-out infinite alternate;
+}
+
+/* Pause the garland while the hero is off screen */
+.garland-paused,
+.garland-paused .animate-ornament-swing {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-garland-sway,
+  .animate-ornament-swing {
+    animation: none;
   }
 }
 

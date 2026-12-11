@@ -6,6 +6,7 @@ import { BarCtx } from '../../context/barCtx';
 import { getEffectivePrice, getEffectiveVariantPrice, hasDiscount } from '../../utils/price';
 import { VIEWPORT, PREMIUM_EASE, lineStagger, lineSlideUp } from '../../lib/motion';
 import toast from 'react-hot-toast';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
 
 const FOREST_DARK = '#1a4a1a';
 const FOREST      = '#2d6a2d';
@@ -330,12 +331,14 @@ function Strip({ items, badgeType, onOpenModal, loading }) {
    MAIN COMPONENT
 ════════════════════════════════════════════════ */
 export default function SpotlightStrip({ products, loading, onOpenModal }) {
+    const christmas        = useChristmasTheme();
     const holidayProducts  = products.filter(p => p.is_holiday);
     const newProducts      = products.filter(p => p.is_new);
     const featuredProducts = products.filter(p => p.is_featured && !p.is_new);
 
-    // Holiday row only renders with marked products (no skeleton), so it never flashes empty
-    const hasHoliday  = !loading && holidayProducts.length > 0;
+    // "Fiestas" row: part of the paid Christmas feature. Only renders with marked products
+    // (no skeleton), so it never flashes empty.
+    const hasHoliday  = christmas && !loading && holidayProducts.length > 0;
     const hasNew      = loading || newProducts.length > 0;
     const hasFeatured = loading || featuredProducts.length > 0;
 

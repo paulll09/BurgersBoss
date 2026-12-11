@@ -8,6 +8,9 @@ import ClosedOverlay from '../components/layout/ClosedOverlay';
 import { BarCtx } from '../context/barCtx';
 import { useProducts } from '../hooks/useProducts';
 import { VIEWPORT } from '../lib/motion';
+import { useChristmasTheme } from '../hooks/useChristmasTheme';
+import HangingOrnaments from '../components/seasonal/HangingOrnaments';
+import GoldSparkle from '../components/seasonal/GoldSparkle';
 
 /* ── Ease compartida ─────────────────────────────────────────── */
 const EASE = [0.22, 1, 0.36, 1];
@@ -47,6 +50,7 @@ const STATS = [
 export default function HomePage() {
     const { isOpen, schedule } = useContext(BarCtx);
     const showOverlay = !isOpen && schedule !== null;
+    const christmas = useChristmasTheme();
     const { products, categories, loading, error, refetch } = useProducts(false);
 
     const scrollToMenu = () =>
@@ -102,6 +106,7 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 0.04 }}
                 transition={{ duration: 0.65, ease: EASE }}
             >
+                {christmas && <HangingOrnaments style={{ right: 'clamp(20px, 6vw, 72px)', zIndex: 2 }} />}
 
                 {/* ── BLOQUE HEADLINE ──────────────────────────────── */}
                 <div className="relative overflow-hidden" style={{ background: 'transparent' }}>
@@ -118,6 +123,7 @@ export default function HomePage() {
                             viewport={VIEWPORT}
                             transition={{ duration: 0.55, ease: EASE, delay: 0 }}
                         >
+                            {christmas && <GoldSparkle size={9} className="mr-2 -mt-0.5 align-middle" />}
                             BURGERS BOSS · CORRIENTES CAPITAL
                         </motion.p>
 

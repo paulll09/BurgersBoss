@@ -1,6 +1,8 @@
 import { useContext, useRef, useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { BarCtx } from '../../context/barCtx';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
+import ChristmasGarland from '../seasonal/ChristmasGarland';
 
 const LOADER_DURATION = 1900;
 
@@ -9,6 +11,7 @@ export default function HeroSection() {
     const hadLoader = useRef(appLoading).current;
     const d = (base) => `${hadLoader ? LOADER_DURATION + base : base}ms`;
     const [fixedH, setFixedH] = useState(null);
+    const christmas = useChristmasTheme();
 
     useEffect(() => {
         const h = window.visualViewport?.height ?? window.innerHeight;
@@ -73,6 +76,17 @@ export default function HeroSection() {
             />
 
 
+            {/* Guirnalda navideña colgando del navbar */}
+            {christmas && (
+                <ChristmasGarland
+                    style={{
+                        top: 'calc(3.5rem + env(safe-area-inset-top))',
+                        width: 'min(calc(100% + 16px), 1100px)',
+                        zIndex: 11,
+                    }}
+                />
+            )}
+
             {/* Contenido */}
             <div
                 className="relative flex flex-col items-center justify-center px-4 w-full"
@@ -81,11 +95,12 @@ export default function HeroSection() {
                 {/* Logo sin fondo con animación de entrada */}
                 <div className="relative animate-hero-logo-drop" style={{ animationDelay: d(120) }}>
                     <img
-                        src="/LogoBurgersBossSinFondo.webp"
+                        src={christmas ? '/seasonal/logo-navidad.webp' : '/LogoBurgersBossSinFondo.webp'}
                         alt="Burgers Boss"
                         className="animate-logo-float-idle select-none relative"
                         style={{
-                            width: 'clamp(240px, 68vw, 480px)',
+                            width: christmas ? 'clamp(220px, 60vw, 400px)' : 'clamp(240px, 68vw, 480px)',
+                            marginTop: christmas ? 'clamp(48px, 9vh, 80px)' : undefined,
                             height: 'auto',
                             objectFit: 'contain',
                             filter:

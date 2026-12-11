@@ -1,6 +1,6 @@
 import {
     LayoutDashboard, Package, ShoppingBag,
-    Tag, Flame, Clock, QrCode, TrendingUp, Receipt, Wallet, TicketPercent,
+    Tag, Flame, Clock, QrCode, TrendingUp, Receipt, Wallet, TicketPercent, Sparkles,
 } from 'lucide-react';
 
 /* Group accents shared by the sidebar, dashboard, page eyebrow and empty states.
@@ -17,6 +17,7 @@ export const TONES = {
 export const NAV_GROUPS = [
     { title: null, tone: TONES.home, items: [
         { path: '/admin/dashboard',  label: 'Panel',      icon: LayoutDashboard },
+        { path: '/admin/novedades', width: 'max-w-2xl', label: 'Novedades', icon: Sparkles },
     ] },
     { title: 'Operación del día', tone: TONES.operation, items: [
         { path: '/admin/orders', width: 'max-w-2xl',     label: 'Pedidos',    icon: ShoppingBag, badge: 0 },

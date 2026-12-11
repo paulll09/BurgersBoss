@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { fadeUp, VIEWPORT } from '../../lib/motion';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
 
 /* ── Constantes ──────────────────────────────────────────────── */
 const MARQUEE_ITEMS = [
@@ -31,8 +32,12 @@ const AQLogoSvg = () => (
     </svg>
 );
 
-function MarqueeStrip() {
-    const repeated = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
+const SEASON_GREETING = 'Felices fiestas';
+const GOLD = '#C9973F';
+
+function MarqueeStrip({ christmas }) {
+    const items = christmas ? [SEASON_GREETING, ...MARQUEE_ITEMS] : MARQUEE_ITEMS;
+    const repeated = [...items, ...items, ...items];
     return (
         <div className="overflow-hidden" style={{
             background: '#0d0d0d',
@@ -46,7 +51,7 @@ function MarqueeStrip() {
                         className="inline-flex items-center gap-3.5 px-5 text-[10px] font-bold uppercase tracking-[0.25em] flex-shrink-0"
                         style={{ color: 'rgba(255,255,255,0.30)' }}
                     >
-                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#2d6a2d' }} />
+                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: christmas && item === SEASON_GREETING ? GOLD : '#2d6a2d' }} />
                         {item}
                     </span>
                 ))}
@@ -59,6 +64,7 @@ function MarqueeStrip() {
    FOOTER
 ════════════════════════════════════════════════════════════════ */
 export default function Footer() {
+    const christmas = useChristmasTheme();
     return (
         <footer className="mt-auto" style={{ background: '#0a0a0a' }}>
 
@@ -103,12 +109,12 @@ export default function Footer() {
                             <p
                                 className="font-headline italic mt-4 select-none"
                                 style={{
-                                    color: 'rgba(255,255,255,0.36)',
+                                    color: christmas ? GOLD : 'rgba(255,255,255,0.36)',
                                     fontSize: 'clamp(0.95rem, 3vw, 1.2rem)',
                                     lineHeight: 1.4,
                                 }}
                             >
-                                El jefe del sabor en Corrientes.
+                                {christmas ? 'Felices fiestas, de parte del jefe.' : 'El jefe del sabor en Corrientes.'}
                             </p>
                         </div>
 
@@ -226,7 +232,7 @@ export default function Footer() {
 
             {/* ── Marquee ──────────────────────────────────────── */}
             <div className="mt-0">
-                <MarqueeStrip />
+                <MarqueeStrip christmas={christmas} />
             </div>
 
             {/* ── Copyright ────────────────────────────────────── */}

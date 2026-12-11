@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { OverlayCtx } from '../../context/overlayCtx';
 import { PREMIUM_EASE } from '../../lib/motion';
+import { useChristmasTheme } from '../../hooks/useChristmasTheme';
 
 /* ── Constants ─────────────────────────────────────────────── */
 const G = '#2d6a2d';
@@ -46,6 +47,7 @@ export default function ClosedOverlay({ schedule }) {
     );
     const { setActive } = useContext(OverlayCtx);
     const reduced = useReducedMotion();
+    const christmas = useChristmasTheme();
 
     useEffect(() => {
         const alreadyDismissed = sessionStorage.getItem(SESSION_KEY) === '1';
@@ -111,9 +113,9 @@ export default function ClosedOverlay({ schedule }) {
                             {/* Logo */}
                             <motion.div variants={fadeUp}>
                                 <img
-                                    src="/LogoBurgersBossSinFondo.webp"
+                                    src={christmas ? '/seasonal/logo-navidad.webp' : '/LogoBurgersBossSinFondo.webp'}
                                     alt="Burgers Boss"
-                                    className="w-28 h-28 object-contain select-none"
+                                    className={`${christmas ? 'w-40 h-28' : 'w-28 h-28'} object-contain select-none`}
                                     draggable="false"
                                     style={{ filter: 'drop-shadow(0 6px 20px rgba(0,0,0,0.6))' }}
                                 />

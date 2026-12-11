@@ -13,6 +13,8 @@ import { OverlayCtx } from './context/overlayCtx';
 import { BarCtx } from './context/barCtx';
 import { FeaturesCtx } from './context/featuresCtx';
 import { useSchedule } from './hooks/useSchedule';
+import { PremiumCtx } from './context/premiumCtx';
+import { usePremiumFeatures } from './hooks/usePremiumFeatures';
 import { useAdminSession } from './hooks/useAdminSession';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 
@@ -28,6 +30,7 @@ const AdminVentas       = lazy(() => import('./components/admin/AdminVentas'));
 const AdminGastos       = lazy(() => import('./components/admin/AdminGastos'));
 const AdminCierreCaja   = lazy(() => import('./components/admin/AdminCierreCaja'));
 const AdminCupones      = lazy(() => import('./components/admin/AdminCupones'));
+const AdminPremium      = lazy(() => import('./components/admin/AdminPremium'));
 
 const AdminFallback = () => (
   <div className="max-w-4xl mx-auto animate-pulse">
@@ -54,7 +57,12 @@ function ProtectedAdminLayout() {
 function App() {
   const [loading, setLoading] = useState(true);
   const [overlayActive, setOverlayActive] = useState(false);
-  const { isOpen, schedule, features } = useSchedule();
+  const { isOpen: scheduleOpen, schedule, features } = useSchedule();
+  const premium = usePremiumFeatures();
+  // Dev only: `?abierto=1` forces the open state to preview the menu while the shop is closed.
+  // import.meta.env.DEV is false in production builds, so this never ships.
+  const forceOpen = import.meta.env.DEV && new URLSearchParams(window.location.search).get('abierto') === '1';
+  const isOpen = forceOpen || scheduleOpen;
 
   const handleLoaderComplete = useCallback(() => setLoading(false), []);
 
@@ -63,6 +71,7 @@ function App() {
 
   return (
     <FeaturesCtx.Provider value={features}>
+    <PremiumCtx.Provider value={premium}>
     <BarCtx.Provider value={barCtxValue}>
     <OverlayCtx.Provider value={overlayCtxValue}>
     <ConfirmProvider>
@@ -102,6 +111,7 @@ function App() {
                 <Route path="/admin/gastos"     element={<Suspense fallback={<AdminFallback />}><AdminGastos /></Suspense>} />
                 <Route path="/admin/cierre"     element={<Suspense fallback={<AdminFallback />}><AdminCierreCaja /></Suspense>} />
                 <Route path="/admin/cupones"    element={<Suspense fallback={<AdminFallback />}><AdminCupones /></Suspense>} />
+                <Route path="/admin/novedades"  element={<Suspense fallback={<AdminFallback />}><AdminPremium /></Suspense>} />
                 <Route path="/admin/hours"      element={<Suspense fallback={<AdminFallback />}><AdminHours /></Suspense>} />
                 <Route path="/admin/qr"         element={<Suspense fallback={<AdminFallback />}><AdminQR /></Suspense>} />
               </Route>
@@ -133,6 +143,7 @@ function App() {
     </ConfirmProvider>
     </OverlayCtx.Provider>
     </BarCtx.Provider>
+    </PremiumCtx.Provider>
     </FeaturesCtx.Provider>
   );
 }
