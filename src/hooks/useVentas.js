@@ -10,7 +10,7 @@ import {
     businessDayStartOf,
 
 } from '../lib/businessDay';
-import { buildTimeSeries, buildInsights, pctChange, netRevenue } from '../lib/salesStats';
+import { buildTimeSeries, buildInsights, pctChange, netRevenue, buildOrderList } from '../lib/salesStats';
 
 const SALE_STATUSES = ['confirmed', 'printed'];
 
@@ -88,6 +88,8 @@ function aggregate(orders, previous, period, range) {
         insights: buildInsights({ mode, series, orders, products }),
         pct:          pctChange(totalRevenue, prevRevenue),
         pRev: prevRevenue,
+        // Per-order list only makes sense for a single business day
+        orderList: mode === 'hour' ? buildOrderList(orders) : null,
     };
 }
 
@@ -108,7 +110,7 @@ export function useVentas(period) {
 
         const [{ data: cur }, { data: prev }, totalExpenses] = await Promise.all([
             supabase.from('orders')
-                .select('total, delivery_fee, items, order_type, payment_method, created_at')
+                .select('id, order_number, customer_name, total, delivery_fee, items, order_type, payment_method, created_at')
                 .eq('business_id', BUSINESS_ID).in('status', SALE_STATUSES)
                 .gte('created_at', start.toISOString()).lte('created_at', end.toISOString()),
             supabase.from('orders').select('total, delivery_fee, created_at')

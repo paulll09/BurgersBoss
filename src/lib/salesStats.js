@@ -107,3 +107,22 @@ export function buildInsights({ mode, series, orders, products }) {
 
     return insights;
 }
+
+/* Per-order rows for a single day, newest first. `net` excludes delivery so the
+   list total always matches the revenue KPI. */
+export function buildOrderList(orders) {
+    const rows = orders
+        .map(o => ({
+            id:            o.id,
+            orderNumber:   o.order_number,
+            customerName:  o.customer_name,
+            createdAt:     o.created_at,
+            orderType:     o.order_type,
+            paymentMethod: o.payment_method,
+            deliveryFee:   Number(o.delivery_fee || 0),
+            net:           netRevenue(o),
+            items:         o.items ?? [],
+        }))
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return { rows, total: rows.reduce((s, r) => s + r.net, 0), count: rows.length };
+}
